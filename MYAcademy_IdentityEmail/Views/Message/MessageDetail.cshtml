@@ -1,0 +1,254 @@
+﻿@using System.Globalization
+@using MYAcademy_IdentityEmail.Entities
+@model MYAcademy_IdentityEmail.Entities.Message
+
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = new CultureInfo("tr-TR");
+    var replySubject = Model?.Subject?.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) == true
+        ? Model.Subject
+        : $"Re: {Model?.Subject}";
+
+    var sender = Model?.SenderEmail ?? "Bilinmeyen";
+    var initials = sender.Length >= 2 ? sender.Substring(0, 2).ToUpper(tr) : "?";
+}
+
+<style>
+    /* InBox ile aynı dolgu ve tam ekran genişlik */
+    .mail-read-container {
+        flex: 1;
+        width: 100%;
+        padding: 24px 32px 40px;
+    }
+
+    /* Üst Aksiyon Araç Çubuğu */
+    .read-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+    }
+
+    .toolbar-left, .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-nav-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 14px;
+        background: #FFFFFF;
+        border: 1px solid #E3DED3;
+        border-radius: 6px;
+        color: #4F4C45;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all .15s;
+    }
+    .btn-nav-back:hover {
+        background: #EEEAE2;
+        color: #2A2925;
+    }
+
+    .btn-action-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 38px;
+        padding: 0 16px;
+        background: #4D7A5B;
+        border: 0;
+        border-radius: 6px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background .15s;
+    }
+    .btn-action-primary:hover {
+        background: #436C50;
+        color: #fff;
+    }
+
+    /* Ana Panel (Inbox paneli ile birebir aynı çerçeve) */
+    .read-panel {
+        background: #FFFFFF;
+        border: 1px solid #E3DED3;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(42, 41, 37, .04);
+    }
+
+    /* Konu ve Etiket Başlığı */
+    .read-header {
+        padding: 24px 28px 20px;
+        border-bottom: 1px solid #EEEAE2;
+    }
+
+    .read-subject-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .read-subject {
+        font-size: 22px;
+        font-weight: 700;
+        color: #2A2925;
+        letter-spacing: -0.02em;
+        margin: 0;
+    }
+
+    /* Gönderen Bilgisi */
+    .sender-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .sender-details {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .sender-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #E1ECE3;
+        color: #4D7A5B;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .sender-email {
+        font-size: 15px;
+        font-weight: 600;
+        color: #2A2925;
+    }
+
+    .receiver-email {
+        font-size: 13px;
+        color: #8A857B;
+        margin-top: 2px;
+    }
+
+    .date-text {
+        font-size: 13px;
+        color: #8A857B;
+        white-space: nowrap;
+    }
+
+    /* Rozetler */
+    .badge-tag {
+        padding: 3px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .badge-cat { background: #E1ECE3; color: #44704F; }
+    .badge-read { background: #EEEAE2; color: #8A857B; }
+    .badge-unread { background: #FBEADF; color: #B2643A; }
+
+    /* Mesaj Metni */
+    .read-body {
+        padding: 36px 28px;
+        font-size: 15px;
+        line-height: 1.8;
+        color: #2A2925;
+        min-height: 240px;
+        white-space: pre-line;
+    }
+
+    /* Alt Kısım Hızlı Cevap Kutusu */
+    .read-reply-box {
+        padding: 20px 28px;
+        background: #FBFAF7;
+        border-top: 1px solid #EEEAE2;
+        border-radius: 0 0 8px 8px;
+        display: flex;
+        gap: 10px;
+    }
+</style>
+
+<div class="mail-read-container">
+    @if (Model != null)
+    {
+        <!-- Üst Toolbar -->
+        <div class="read-toolbar">
+            <div class="toolbar-left">
+                <a href="/Message/Inbox" class="btn-nav-back">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Gelen Kutusu</span>
+                </a>
+            </div>
+
+            <div class="toolbar-right">
+                <a href="/Message/CreateMessage?to=@Uri.EscapeDataString(Model.SenderEmail ?? "")&subject=@Uri.EscapeDataString(replySubject ?? "")"
+                   class="btn-action-primary">
+                    <i class="bi bi-reply-fill"></i>
+                    <span>Yanıtla</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Ana Mesaj Kartı (Tüm genişliği kaplar) -->
+        <div class="read-panel">
+            <!-- Başlık ve Gönderen Alanı -->
+            <div class="read-header">
+                <div class="read-subject-row">
+                    <h1 class="read-subject">@Model.Subject</h1>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (Model.Category != null && !string.IsNullOrEmpty(Model.Category.CategoryName))
+                        {
+                            <span class="badge-tag badge-cat">@Model.Category.CategoryName</span>
+                        }
+                        <span class="badge-tag @(Model.IsRead ? "badge-read" : "badge-unread")">
+                            @(Model.IsRead ? "Okundu" : "Yeni")
+                        </span>
+                    </div>
+                </div>
+
+                <div class="sender-card">
+                    <div class="sender-details">
+                        <span class="sender-avatar">@initials</span>
+                        <div>
+                            <div class="sender-email">@Model.SenderEmail</div>
+                            <div class="receiver-email">
+                                Kime: <span style="color: #4F4C45;">@Model.ReceiverEmail</span>
+                            </div>
+                        </div>
+                    </div>
+                    <time class="date-text">
+                        <i class="bi bi-clock me-1"></i>@Model.SendDate.ToString("d MMMM yyyy, HH:mm", tr)
+                    </time>
+                </div>
+            </div>
+
+            <!-- Mesaj Gövdesi -->
+            <div class="read-body">
+                @Model.MessageDetail
+            </div>
+
+            <!-- Alt Aksiyonlar -->
+            
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning" style="background: #FBEADF; color: #B2643A; border-color: #F0C9AE;">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>Mesaj bulunamadı veya silinmiş.
+        </div>
+    }
+</div>

@@ -2,22 +2,719 @@
 @{
     Layout = null;
 }
-<link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
-<form method="post">
-    <div class="container">
-        <br />
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-        <label>Kullanıcı Adı</label>
-        <input type="text" asp-for="Username" class="form-control" />
-        <span asp-validation-for="Username" class="text-danger"></span>
-        <br />
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap — Postane</title>
 
-        <label>Şifre</label>
-        <input type="text" asp-for="Password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-        <br />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
-        <button type="submit" class="btn btn-primary">Giriş Yap</button>
+    <style>
+        :root {
+            --app-bg: #F6F4EF;
+            --surface: #FFFFFF;
+            --surface-soft: #FBFAF7;
+            --sidebar-bg: #EFEBE3;
+            --border: #E3DED3;
+            --border-soft: #EEEAE2;
+            --text: #2A2925;
+            --text-2: #4F4C45;
+            --text-muted: #8A857B;
+            --sage: #9DBBA4;
+            --sage-strong: #4D7A5B;
+            --sage-hover: #436C50;
+            --sage-soft: #E1ECE3;
+            --sage-tint: #F1F6F2;
+            --peach: #F0C9AE;
+            --peach-strong: #B2643A;
+            --peach-soft: #FBEADF;
+            --danger-text: #9E4638;
+            --danger-bg: #F5DCD6;
+            --radius: 10px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            font-size: 14px;
+            color: var(--text);
+            background: radial-gradient(circle at bottom right, #EFEBE3 0%, #F6F4EF 55%, #EBF2ED 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===== AÇILIŞ ANİMASYONLARI ===== */
+        @@keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @@keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @@keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @@keyframes floatSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @@keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+
+        /* Ana 2 Kolonlu Kart */
+        .auth-shell {
+            width: 100%;
+            max-width: 960px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 24px 60px rgba(42, 41, 37, 0.07), 0 1px 3px rgba(42, 41, 37, 0.04);
+            display: grid;
+            grid-template-columns: 1fr 1.08fr;
+            overflow: hidden;
+        }
+
+        /* ================= SOL PANEL (Form) ================= */
+        .auth-form-panel {
+            padding: 44px 42px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: var(--surface);
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            margin-bottom: 28px;
+        }
+
+        .brand-logo {
+            transition: transform 0.3s ease;
+        }
+        .brand-logo:hover {
+            transform: rotate(-5deg) scale(1.05);
+        }
+
+        /* Saate Göre Selamlama İkonu */
+        .greeting-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .greeting-icon {
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        .form-title {
+            font-size: 25px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text);
+            margin: 0 0 6px;
+        }
+
+        .form-subtitle {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin-bottom: 26px;
+            line-height: 1.5;
+        }
+
+        /* Form Grup ve Label Animasyonu */
+        .form-group {
+            margin-bottom: 18px;
+            animation: fadeInUp 0.4s ease-out both;
+        }
+        .form-group:nth-child(1) { animation-delay: 0.15s; }
+        .form-group:nth-child(2) { animation-delay: 0.25s; }
+
+        .form-label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-2);
+            margin-bottom: 6px;
+            transition: color 0.2s ease;
+        }
+
+        /* Input kutusuna odaklanınca label renk değişsin */
+        .form-group:focus-within .form-label {
+            color: var(--sage-strong);
+        }
+
+        .input-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-box i.input-icon {
+            position: absolute;
+            left: 13px;
+            color: var(--text-muted);
+            font-size: 15px;
+            pointer-events: none;
+            transition: color 0.2s ease;
+        }
+
+        /* Input odaklanınca sol ikon da yeşile dönsün */
+        .input-box:focus-within i.input-icon {
+            color: var(--sage-strong);
+        }
+
+        .input-box .form-control {
+            width: 100%;
+            height: 44px;
+            padding: 0 40px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface-soft);
+            font-size: 14px;
+            color: var(--text);
+            transition: all 0.2s ease;
+        }
+
+        .input-box .form-control:focus {
+            outline: none;
+            background: var(--surface);
+            border-color: var(--sage-strong);
+            box-shadow: 0 0 0 3.5px rgba(77, 122, 91, 0.12);
+        }
+
+        .input-box .form-control::placeholder {
+            color: #B5B0A5;
+            font-size: 13px;
+        }
+
+        .btn-toggle-pwd {
+            position: absolute;
+            right: 10px;
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            padding: 4px 6px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: color 0.15s;
+        }
+        .btn-toggle-pwd:hover { color: var(--text); }
+
+        .caps-warning {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            margin-top: 6px;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--peach-strong);
+            animation: fadeInUp 0.2s ease-out;
+        }
+
+        .form-check-input { border-color: #C9C3B7; cursor: pointer; margin-top: 0.15rem; }
+        .form-check-input:checked { background-color: var(--sage-strong); border-color: var(--sage-strong); }
+        .form-check-input:focus { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(77, 122, 91, .15); }
+
+        .forgot-link {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--sage-strong);
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+        .forgot-link:hover { color: var(--sage-hover); text-decoration: underline; }
+
+        /* Giriş Butonu + Loading Spinner */
+        .btn-submit {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 46px;
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: var(--sage-strong);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 18px rgba(77, 122, 91, 0.22);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-submit:hover {
+            background: var(--sage-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(77, 122, 91, 0.28);
+        }
+        .btn-submit:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(77, 122, 91, 0.2);
+        }
+
+        /* Buton tıklanınca yükleniyor durumu */
+        .btn-submit.is-loading .btn-label { opacity: 0; }
+        .btn-submit .spinner {
+            display: none;
+            width: 20px; height: 20px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            position: absolute;
+            animation: spin 0.6s linear infinite;
+        }
+        .btn-submit.is-loading .spinner { display: block; }
+
+        @@keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .bottom-note {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 13px;
+            color: var(--text-muted);
+            animation: fadeInUp 0.4s ease-out 0.4s both;
+        }
+        .bottom-note a { color: var(--sage-strong); font-weight: 600; text-decoration: none; }
+        .bottom-note a:hover { text-decoration: underline; }
+
+        .field-validation-error { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--danger-text); }
+        .validation-summary-errors {
+            padding: 10px 14px; margin-bottom: 16px; border-radius: var(--radius-sm);
+            background: var(--danger-bg); color: var(--danger-text); font-size: 13px;
+            animation: fadeInUp 0.3s ease-out;
+        }
+        .validation-summary-errors ul { list-style: none; padding: 0; margin: 0; }
+
+        /* ================= SAĞ PANEL ================= */
+        .auth-showcase {
+            position: relative;
+            padding: 36px 36px 28px;
+            background: linear-gradient(155deg, #EFEBE3 0%, #F1F6F2 55%, #E1ECE3 100%);
+            border-left: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            animation: slideInRight 0.5s ease-out;
+        }
+
+        /* Dekoratif Daireler */
+        .auth-showcase::before {
+            content: "";
+            position: absolute;
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(157, 187, 164, 0.2) 0%, transparent 70%);
+            top: -50px; right: -40px;
+            pointer-events: none;
+        }
+
+        .auth-showcase::after {
+            content: "";
+            position: absolute;
+            width: 160px; height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(240, 201, 174, 0.2) 0%, transparent 70%);
+            bottom: 60px; left: -40px;
+            pointer-events: none;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border);
+            color: var(--sage-strong);
+            font-size: 12px;
+            font-weight: 600;
+            width: fit-content;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-title {
+            margin: 14px 0 8px;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.025em;
+            color: var(--text);
+            position: relative;
+            z-index: 1;
+        }
+        .hero-title span { color: var(--sage-strong); }
+
+        .hero-desc {
+            font-size: 13px;
+            line-height: 1.65;
+            color: var(--text-2);
+            margin: 0 0 22px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Mini Gelen Kutusu */
+        .mini-inbox-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(227, 222, 211, 0.8);
+            border-radius: 14px;
+            box-shadow: 0 16px 36px rgba(42, 41, 37, 0.08);
+            overflow: hidden;
+            margin-bottom: 22px;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 0.5s ease-out 0.2s both;
+        }
+
+        .mini-inbox-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(251, 250, 247, 0.9);
+            border-bottom: 1px solid var(--border-soft);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-2);
+        }
+
+        .mini-dots { display: flex; gap: 5px; }
+        .mini-dots span { width: 8px; height: 8px; border-radius: 50%; }
+        .mini-dots span:first-child { background: #E8A598; }
+        .mini-dots span:nth-child(2) { background: #E9C88B; }
+        .mini-dots span:last-child { background: #9DBBA4; }
+
+        .mini-mail-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border-soft);
+            transition: background 0.15s ease;
+            cursor: default;
+        }
+        .mini-mail-row:last-child { border-bottom: 0; }
+        .mini-mail-row:hover { background: rgba(225, 236, 227, 0.35); }
+
+        .mini-av {
+            width: 32px; height: 32px; border-radius: 50%;
+            font-size: 11px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+        .mini-mail-row:hover .mini-av { transform: scale(1.08); }
+
+        .av-1 { background: var(--sage-soft); color: var(--sage-strong); }
+        .av-2 { background: var(--peach-soft); color: var(--peach-strong); }
+        .av-3 { background: #DFE7EA; color: #4B6672; }
+
+        .mini-mail-text { flex: 1; min-width: 0; }
+        .mini-mail-sender { font-size: 12px; font-weight: 600; color: var(--text); display: flex; justify-content: space-between; }
+        .mini-mail-sender time { font-size: 10.5px; font-weight: 500; color: var(--text-muted); }
+        .mini-mail-sub { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Okunmamış göstergesi — nabız animasyonu */
+        .unread-dot-wrap {
+            position: relative;
+            width: 9px; height: 9px; flex-shrink: 0;
+        }
+        .unread-dot-wrap::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: var(--sage-strong);
+        }
+        .unread-dot-wrap::after {
+            content: "";
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            background: var(--sage-strong);
+            animation: pulse-ring 2s ease-out infinite;
+        }
+
+        .showcase-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(42, 41, 37, 0.06);
+        }
+        .stat-box i { font-size: 18px; color: var(--sage-strong); }
+        .stat-box strong { display: block; font-size: 12.5px; color: var(--text); }
+        .stat-box span { font-size: 11px; color: var(--text-muted); }
+
+        .showcase-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 11.5px; color: var(--text-muted);
+            padding-top: 12px; border-top: 1px solid rgba(227, 222, 211, 0.6);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Responsive */
+        @@media (max-width: 850px) {
+            .auth-shell { grid-template-columns: 1fr; max-width: 440px; }
+            .auth-showcase { display: none; }
+            .auth-form-panel { padding: 34px 26px; animation: fadeInUp 0.4s ease-out; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-shell">
+        <!-- SOL PANEL: Giriş Formu -->
+        <main class="auth-form-panel">
+            <div class="brand-row">
+                <svg class="brand-logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#4D7A5B"/>
+                    <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+                    <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="24.5" cy="9.5" r="3.5" fill="#F0C9AE" stroke="#4D7A5B" stroke-width="1.5"/>
+                </svg>
+                <span>Postane</span>
+            </div>
+
+            <!-- Saate Göre Selamlama -->
+            <div class="greeting-row">
+                <span class="greeting-icon" id="greetIcon"></span>
+                <h1 class="form-title" id="greetTitle"></h1>
+            </div>
+            <p class="form-subtitle">Gelen kutunuza erişmek için hesabınıza giriş yapın.</p>
+
+            <form method="post" id="loginForm">
+                <div asp-validation-summary="ModelOnly"></div>
+
+                <!-- Kullanıcı Adı -->
+                <div class="form-group">
+                    <label asp-for="Username" class="form-label">Kullanıcı Adı veya E-posta</label>
+                    <div class="input-box">
+                        <i class="bi bi-person input-icon"></i>
+                        <input type="text" asp-for="Username" class="form-control" placeholder="kullaniciadi" autocomplete="username" autofocus />
+                    </div>
+                    <span asp-validation-for="Username"></span>
+                </div>
+
+                <!-- Şifre -->
+                <div class="form-group">
+                    <label asp-for="Password" class="form-label">Şifre</label>
+                    <div class="input-box">
+                        <i class="bi bi-shield-lock input-icon"></i>
+                        <input type="password" asp-for="Password" id="passwordInput" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+                        <button type="button" class="btn-toggle-pwd" id="togglePasswordBtn" title="Şifreyi Göster/Gizle" tabindex="-1">
+                            <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                        </button>
+                    </div>
+                    <div class="caps-warning" id="capsWarning">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Caps Lock tuşu açık</span>
+                    </div>
+                    <span asp-validation-for="Password"></span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4 pt-1">
+                    <div class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" id="rememberMe">
+                        <label class="form-check-label text-muted" for="rememberMe" style="font-size: 13px;">
+                            Beni hatırla
+                        </label>
+                    </div>
+                    <a href="#" class="forgot-link">Şifremi unuttum</a>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    <span class="btn-label">Giriş Yap</span>
+                    <i class="bi bi-arrow-right btn-label"></i>
+                    <span class="spinner"></span>
+                </button>
+            </form>
+
+            <div class="bottom-note">
+                Henüz hesabınız yok mu? <a href="/Register/SignUp">Kayıt Ol</a>
+            </div>
+        </main>
+
+        <!-- SAĞ PANEL: Mini Inbox Vitrini -->
+        <aside class="auth-showcase">
+            <div>
+                <div class="hero-pill">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    <span>Hızlı & Sade İletişim</span>
+                </div>
+
+                <h2 class="hero-title">
+                    Posta kutunuz <span>sizi bekliyor.</span>
+                </h2>
+                <p class="hero-desc">
+                    Okunmamış mesajlarınızı anında görün, kategorilere ayırın ve ekibinizle kesintisiz iletişimde kalın.
+                </p>
+
+                <!-- Mini Gelen Kutusu -->
+                <div class="mini-inbox-card">
+                    <div class="mini-inbox-top">
+                        <div class="mini-dots"><span></span><span></span><span></span></div>
+                        <span>Gelen Kutusu (2 Yeni)</span>
+                    </div>
+                    <div class="mini-mail-row">
+                        <span class="mini-av av-1">GY</span>
+                        <div class="mini-mail-text">
+                            <div class="mini-mail-sender">Gulfe Yılmaz <time>10:42</time></div>
+                            <div class="mini-mail-sub">Proje sunumu hakkında son notlar…</div>
+                        </div>
+                        <span class="unread-dot-wrap"></span>
+                    </div>
+                    <div class="mini-mail-row">
+                        <span class="mini-av av-2">AL</span>
+                        <div class="mini-mail-text">
+                            <div class="mini-mail-sender">Aleyna Demir <time>09:15</time></div>
+                            <div class="mini-mail-sub">Haftalık toplantı özeti paylaşıldı</div>
+                        </div>
+                        <span class="unread-dot-wrap"></span>
+                    </div>
+                    <div class="mini-mail-row">
+                        <span class="mini-av av-3">PS</span>
+                        <div class="mini-mail-text">
+                            <div class="mini-mail-sender">Postane Destek <time>Dün</time></div>
+                            <div class="mini-mail-sub">Hesabınız başarıyla doğrulandı ✓</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="showcase-stats">
+                    <div class="stat-box">
+                        <i class="bi bi-shield-check"></i>
+                        <div>
+                            <strong>Güvenli Giriş</strong>
+                            <span>Doğrulanmış oturum</span>
+                        </div>
+                    </div>
+                    <div class="stat-box">
+                        <i class="bi bi-search"></i>
+                        <div>
+                            <strong>Anlık Arama</strong>
+                            <span>Mesajlarda hızlı bul</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-footer">
+                    <span>&copy; @DateTime.Now.Year Postane</span>
+                    <span><i class="bi bi-lock-fill me-1"></i>Güvenli Posta Sistemi</span>
+                </div>
+            </div>
+        </aside>
     </div>
-</form>
+
+    <script>
+        // ===== Saate Göre Selamlama =====
+        const hour = new Date().getHours();
+        const greetIcon = document.getElementById('greetIcon');
+        const greetTitle = document.getElementById('greetTitle');
+
+        if (hour >= 6 && hour < 12) {
+            greetIcon.textContent = '☀️';
+            greetTitle.textContent = 'Günaydın!';
+        } else if (hour >= 12 && hour < 18) {
+            greetIcon.textContent = '🌤️';
+            greetTitle.textContent = 'İyi Öğlenler!';
+        } else if (hour >= 18 && hour < 22) {
+            greetIcon.textContent = '🌇';
+            greetTitle.textContent = 'İyi Akşamlar!';
+        } else {
+            greetIcon.textContent = '🌙';
+            greetTitle.textContent = 'İyi Geceler!';
+        }
+
+        // ===== Şifre Göster / Gizle =====
+        const toggleBtn = document.getElementById('togglePasswordBtn');
+        const passwordInput = document.getElementById('passwordInput');
+        const toggleIcon = document.getElementById('togglePasswordIcon');
+
+        toggleBtn.addEventListener('click', function () {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            toggleIcon.classList.toggle('bi-eye', !isPassword);
+            toggleIcon.classList.toggle('bi-eye-slash', isPassword);
+        });
+
+        // ===== Caps Lock Kontrolü =====
+        const capsWarning = document.getElementById('capsWarning');
+        passwordInput.addEventListener('keyup', function (e) {
+            if (e.getModifierState && e.getModifierState('CapsLock')) {
+                capsWarning.style.display = 'flex';
+            } else {
+                capsWarning.style.display = 'none';
+            }
+        });
+
+        // ===== Buton Yükleniyor Animasyonu =====
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        loginForm.addEventListener('submit', function () {
+            submitBtn.classList.add('is-loading');
+            submitBtn.disabled = true;
+        });
+    </script>
+
+</body>
+</html>

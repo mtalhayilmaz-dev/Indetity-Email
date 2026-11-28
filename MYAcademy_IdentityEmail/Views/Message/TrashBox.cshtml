@@ -1,0 +1,138 @@
+﻿@using MYAcademy_IdentityEmail.Entities
+@model List<Message>
+
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var currentUserEmail = ViewBag.UserEmail as string ?? User.Identity?.Name ?? "";
+}
+
+<style>
+    .trash-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .trash-table th {
+        font-size: .8rem;
+        font-weight: 600;
+        color: #6c757d;
+        padding: .85rem 1.25rem;
+        border-bottom: 1px solid rgba(0, 0, 0, .07);
+        background: rgba(0, 0, 0, .015);
+    }
+
+    .trash-table td {
+        padding: .9rem 1.25rem;
+        border-bottom: 1px solid rgba(0, 0, 0, .06);
+        font-size: .92rem;
+        vertical-align: middle;
+    }
+
+    .trash-table tbody tr:hover {
+        background-color: rgba(13, 110, 253, .03);
+    }
+
+    .trash-badge {
+        font-size: .75rem;
+        font-weight: 500;
+        color: #6c757d;
+        background: rgba(108, 117, 125, .12);
+        padding: .2rem .55rem;
+        border-radius: 6px;
+        margin-right: .5rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3.5rem 1rem;
+        color: #6c757d;
+    }
+
+    .empty-state i {
+        font-size: 2.5rem;
+        color: #adb5bd;
+        display: block;
+        margin-bottom: .75rem;
+    }
+</style>
+
+<main class="inbox-container">
+
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">Çöp Kutusu</h1>
+            <p class="inbox-subtitle">Sildiğiniz mesajlar (@(Model?.Count ?? 0) adet). Geri yükleyebilir veya kalıcı olarak silebilirsiniz.</p>
+        </div>
+        <a asp-action="InBox" asp-controller="Message" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-inbox me-1"></i>Gelen Kutusu
+        </a>
+    </div>
+
+    <section class="inbox-panel p-0 overflow-hidden">
+        @if (Model == null || !Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-trash3"></i>
+                <h5>Çöp kutunuz boş</h5>
+                <p class="mb-3">Sildiğiniz mesajlar burada listelenir.</p>
+                <a asp-action="InBox" asp-controller="Message" class="btn btn-sm btn-outline-primary">Gelen Kutusuna Git</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="trash-table">
+                    <thead>
+                        <tr>
+                            <th>Kişi</th>
+                            <th>Konu</th>
+                            <th>Tarih</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var isSentByMe = item.SenderEmail == currentUserEmail;
+                            var displayAddress = isSentByMe
+                                ? $"Alıcı: {(string.IsNullOrWhiteSpace(item.ReceiverEmail) ? "—" : item.ReceiverEmail)}"
+                                : $"Gönderen: {(string.IsNullOrWhiteSpace(item.SenderEmail) ? "—" : item.SenderEmail)}";
+
+                            <tr>
+                                <td>
+                                    <span class="trash-badge"><i class="bi bi-trash3"></i> @(isSentByMe ? "Gönderilen" : "Gelen")</span>
+                                    @displayAddress
+                                </td>
+                                <td>
+                                    <strong>@(string.IsNullOrWhiteSpace(item.Subject) ? "(Konu yok)" : item.Subject)</strong>
+                                </td>
+                                <td class="text-muted">
+                                    @item.SendDate.ToString("dd.MM.yyyy HH:mm")
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="RestoreMessage" asp-controller="Message" method="post" class="d-inline me-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.MessageID" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-arrow-counterclockwise"></i> Geri Yükle
+                                        </button>
+                                    </form>
+
+                                    <form asp-action="HardDelete" asp-controller="Message" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu mesaj kalıcı olarak silinecek. Emin misiniz?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.MessageID" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-x-circle"></i> Kalıcı Sil
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+</main>

@@ -138,7 +138,19 @@ namespace MYAcademy_IdentityEmail.Migrations
                     b.Property<int>("CategoryID")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsDeletedByReceiver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeletedBySender")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStarred")
                         .HasColumnType("bit");
 
                     b.Property<string>("MessageDetail")
@@ -153,7 +165,6 @@ namespace MYAcademy_IdentityEmail.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("SenderEmail")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Subject")

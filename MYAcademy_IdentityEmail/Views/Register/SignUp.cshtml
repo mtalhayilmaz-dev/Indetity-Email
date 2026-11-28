@@ -2,35 +2,657 @@
 @{
     Layout = null;
 }
-<link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
-<div class="container">
-    <br />
-    <form method="post">
-        
-        <label>Kullanıcı Adınız</label>
-        <input type="text" asp-for="Username"  class="form-control" />
-        <span asp-validation-for="Username" class="text-danger"></span>
-        <br />
-        <label>Adınız</label>
-        <input type="text" asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger"></span>
-        <br />
-        <label>Soyadınız</label>
-        <input type="text" asp-for="Surname" class="form-control" />
-        <span asp-validation-for="Surname" class="text-danger"></span>
-        <br />
-        <label>Email Adresiniz</label>
-        <input type="text" asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
-        <br />
-        <label>Şifreniz</label>
-        <input type="text" asp-for="Password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-        <br />
-        <label>Şifreyi Tekrarla</label>
-        <input type="text" asp-for="ConfirmPassword" class="form-control" />
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-        <br />
-        <button type="submit" class="btn btn-success">Kayıt Ol</button>
-    </form>
-</div>
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kayıt Ol — Postane</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --app-bg: #F6F4EF;
+            --surface: #FFFFFF;
+            --surface-soft: #FBFAF7;
+            --sidebar-bg: #EFEBE3;
+            --border: #E3DED3;
+            --border-soft: #EEEAE2;
+            --text: #2A2925;
+            --text-2: #4F4C45;
+            --text-muted: #8A857B;
+            --sage: #9DBBA4;
+            --sage-strong: #4D7A5B;
+            --sage-hover: #436C50;
+            --sage-soft: #E1ECE3;
+            --sage-tint: #F1F6F2;
+            --peach: #F0C9AE;
+            --peach-strong: #B2643A;
+            --peach-soft: #FBEADF;
+            --danger-text: #9E4638;
+            --danger-bg: #F5DCD6;
+            --radius: 10px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Inter", system-ui, -apple-system, sans-serif;
+            font-size: 14px;
+            color: var(--text);
+            background: radial-gradient(circle at top left, #EFEBE3 0%, #F6F4EF 55%, #EBF2ED 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ana 2 Kolonlu Kart */
+        .auth-shell {
+            width: 100%;
+            max-width: 980px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            box-shadow: 0 24px 60px rgba(42, 41, 37, 0.08);
+            display: grid;
+            grid-template-columns: 0.92fr 1.18fr;
+            overflow: hidden;
+        }
+
+        /* ================= SOL PANEL ================= */
+        .auth-showcase {
+            position: relative;
+            padding: 36px 34px 28px;
+            background: linear-gradient(155deg, #F1F6F2 0%, #EFEBE3 65%, #F8EFE8 100%);
+            border-right: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .auth-showcase::after {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(157, 187, 164, 0.25) 0%, transparent 70%);
+            bottom: -60px;
+            right: -50px;
+            pointer-events: none;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--border);
+            color: var(--sage-strong);
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 24px;
+            width: fit-content;
+        }
+
+        .hero-title {
+            margin: 14px 0 10px;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.025em;
+            color: var(--text);
+        }
+
+        .hero-title span { color: var(--sage-strong); }
+
+        .hero-desc {
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--text-2);
+            margin: 0;
+        }
+
+        /* Yüzen Mini Kartlar */
+        .visual-stage {
+            position: relative;
+            height: 145px;
+            margin: 22px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .envelope-center {
+            width: 88px;
+            height: 66px;
+            background: linear-gradient(135deg, #4D7A5B 0%, #639472 100%);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 30px;
+            box-shadow: 0 14px 28px rgba(77, 122, 91, 0.28);
+        }
+
+        .float-card {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 20px rgba(42, 41, 37, 0.08);
+        }
+
+        .float-card-top {
+            top: 6px;
+            left: 4px;
+            animation: floatSlow 5s ease-in-out infinite;
+        }
+
+        .float-card-bottom {
+            bottom: 6px;
+            right: 4px;
+            animation: floatSlow 5s ease-in-out infinite reverse;
+        }
+
+        @@keyframes floatSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .mini-icon-peach {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: var(--peach-soft); color: var(--peach-strong);
+            font-size: 13px; display: inline-flex; align-items: center; justify-content: center;
+        }
+
+        .mini-icon-sage {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: var(--sage-soft); color: var(--sage-strong);
+            font-size: 13px; display: inline-flex; align-items: center; justify-content: center;
+        }
+
+        .float-title { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.2; }
+        .float-sub { font-size: 11px; color: var(--text-muted); }
+
+        .feature-list { display: flex; flex-direction: column; gap: 11px; margin-bottom: 18px; }
+        .feature-item { display: flex; align-items: center; gap: 12px; }
+        .feature-icon {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: rgba(255, 255, 255, 0.85); border: 1px solid var(--border);
+            color: var(--sage-strong); display: inline-flex; align-items: center; justify-content: center;
+            font-size: 15px; flex-shrink: 0;
+        }
+        .feature-text strong { display: block; font-size: 12.5px; color: var(--text); }
+        .feature-text span { font-size: 11.5px; color: var(--text-muted); }
+
+        .showcase-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 11.5px; color: var(--text-muted);
+            padding-top: 14px; border-top: 1px solid rgba(227, 222, 211, 0.7);
+        }
+
+        /* ================= SAĞ PANEL (Form) ================= */
+        .auth-form-panel {
+            padding: 36px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: var(--surface);
+        }
+
+        .mobile-brand {
+            display: none; align-items: center; gap: 8px;
+            font-weight: 700; font-size: 17px; margin-bottom: 18px;
+        }
+
+        .form-title {
+            font-size: 23px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            margin: 0 0 6px;
+        }
+
+        .form-subtitle {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin-bottom: 22px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: 12.5px;
+            color: var(--text-2);
+            margin-bottom: 5px;
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrap i.input-icon {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        .input-wrap .form-control {
+            height: 40px;
+            padding: 0 12px 0 36px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface-soft);
+            font-size: 13.5px;
+            color: var(--text);
+            transition: all .15s ease;
+        }
+
+        .input-wrap .form-control.has-toggle {
+            padding-right: 36px;
+        }
+
+        .input-wrap .form-control:focus {
+            background: var(--surface);
+            border-color: var(--sage-strong);
+            box-shadow: 0 0 0 3px rgba(77, 122, 91, 0.14);
+        }
+
+        .input-wrap .form-control::placeholder {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .btn-pwd-toggle {
+            position: absolute;
+            right: 8px;
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            padding: 4px 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-pwd-toggle:hover { color: var(--text); }
+
+        /* Şifre Güç Çubuğu */
+        .strength-bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .strength-track {
+            flex: 1;
+            height: 4px;
+            border-radius: 4px;
+            background: var(--border-soft);
+            overflow: hidden;
+        }
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 4px;
+            transition: width .25s ease, background-color .25s ease;
+        }
+        .strength-label {
+            font-size: 11px;
+            font-weight: 600;
+            min-width: 45px;
+            text-align: right;
+        }
+
+        /* Şifre Eşleşme Yazısı */
+        .match-hint {
+            font-size: 11.5px;
+            margin-top: 5px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .btn-register {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 44px;
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: var(--sage-strong);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all .15s ease;
+            box-shadow: 0 6px 16px rgba(77, 122, 91, 0.22);
+        }
+
+        .btn-register:hover {
+            background: var(--sage-hover);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .auth-footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .auth-footer a {
+            color: var(--sage-strong);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover { text-decoration: underline; }
+
+        .field-validation-error {
+            display: block;
+            margin-top: 4px;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--danger-text);
+        }
+
+        .validation-summary-errors {
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            border-radius: var(--radius-sm);
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            font-size: 12.5px;
+        }
+        .validation-summary-errors ul { list-style: none; padding: 0; margin: 0; }
+
+        @@media (max-width: 880px) {
+            .auth-shell { grid-template-columns: 1fr; max-width: 480px; }
+            .auth-showcase { display: none; }
+            .mobile-brand { display: flex; }
+            .auth-form-panel { padding: 30px 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-shell">
+        <!-- SOL PANEL -->
+        <aside class="auth-showcase">
+            <div>
+                <div class="brand-row">
+                    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                        <rect width="32" height="32" rx="8" fill="#4D7A5B"/>
+                        <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+                        <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="24.5" cy="9.5" r="3.5" fill="#F0C9AE" stroke="#4D7A5B" stroke-width="1.5"/>
+                    </svg>
+                    <span>Postane</span>
+                </div>
+
+                <div class="hero-pill">
+                    <i class="bi bi-stars"></i>
+                    <span>Dakikalar içinde hazır</span>
+                </div>
+
+                <h2 class="hero-title">
+                    Kendi <span>Postane</span> hesabınızı hemen oluşturun.
+                </h2>
+                <p class="hero-desc">
+                    Sade, hızlı ve güvenilir e-posta deneyimine katılın. Tüm yazışmalarınız düzenli bir alanda toplansın.
+                </p>
+
+                <!-- Yüzen Mini Kartlar -->
+                <div class="visual-stage">
+                    <div class="float-card float-card-top">
+                        <span class="mini-icon-peach"><i class="bi bi-envelope-heart"></i></span>
+                        <div>
+                            <div class="float-title">Hoş Geldiniz!</div>
+                            <div class="float-sub">Postane hesabınız hazır ✨</div>
+                        </div>
+                    </div>
+
+                    <div class="envelope-center">
+                        <i class="bi bi-person-check-fill"></i>
+                    </div>
+
+                    <div class="float-card float-card-bottom">
+                        <span class="mini-icon-sage"><i class="bi bi-shield-lock-fill"></i></span>
+                        <div>
+                            <div class="float-title">Doğrulanmış Hesap</div>
+                            <div class="float-sub">6 haneli kod ile koruma</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="feature-list">
+                    <div class="feature-item">
+                        <span class="feature-icon"><i class="bi bi-lightning-charge"></i></span>
+                        <div class="feature-text">
+                            <strong>Hızlı kurulum</strong>
+                            <span>Bilgilerinizi girin, e-postanızı onaylayın ve başlayın</span>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon"><i class="bi bi-folder2-open"></i></span>
+                        <div class="feature-text">
+                            <strong>Düzenli klasörler</strong>
+                            <span>Gelen, giden ve taslak kutularınız her zaman elinizin altında</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-footer">
+                    <span>&copy; @DateTime.Now.Year Postane</span>
+                    <span><i class="bi bi-lock-fill me-1"></i>Güvenli kayıt</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- SAĞ PANEL (Kayıt Formu) -->
+        <main class="auth-form-panel">
+            <div class="mobile-brand">
+                <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#4D7A5B"/>
+                    <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+                    <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Postane</span>
+            </div>
+
+            <h1 class="form-title">Yeni Hesap Oluştur</h1>
+            <p class="form-subtitle">Bilgilerinizi girerek hemen mesajlaşmaya başlayabilirsiniz.</p>
+
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <form method="post">
+                <div class="row g-3">
+                    <!-- Kullanıcı Adı -->
+                    <div class="col-12">
+                        <label asp-for="Username" class="form-label">Kullanıcı Adınız</label>
+                        <div class="input-wrap">
+                            <i class="bi bi-at input-icon"></i>
+                            <input type="text" asp-for="Username" class="form-control" placeholder="örnek: ece01" autocomplete="username" />
+                        </div>
+                        <span asp-validation-for="Username"></span>
+                    </div>
+
+                    <!-- Ad & Soyad -->
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label">Adınız</label>
+                        <div class="input-wrap">
+                            <i class="bi bi-person input-icon"></i>
+                            <input type="text" asp-for="Name" class="form-control" placeholder="Adınız" />
+                        </div>
+                        <span asp-validation-for="Name"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Surname" class="form-label">Soyadınız</label>
+                        <div class="input-wrap">
+                            <i class="bi bi-person input-icon"></i>
+                            <input type="text" asp-for="Surname" class="form-control" placeholder="Soyadınız" />
+                        </div>
+                        <span asp-validation-for="Surname"></span>
+                    </div>
+
+                    <!-- E-posta -->
+                    <div class="col-12">
+                        <label asp-for="Email" class="form-label">E-posta Adresiniz</label>
+                        <div class="input-wrap">
+                            <i class="bi bi-envelope input-icon"></i>
+                            <input type="email" asp-for="Email" class="form-control" placeholder="ornek@mail.com" autocomplete="email" />
+                        </div>
+                        <span asp-validation-for="Email"></span>
+                    </div>
+
+                    <!-- Şifre & Şifre Gücü -->
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label">Şifreniz</label>
+                        <div class="input-wrap">
+                            <i class="bi bi-lock input-icon"></i>
+                            <input type="password" asp-for="Password" id="pwdInput" class="form-control has-toggle" placeholder="••••••••" autocomplete="new-password" />
+                            <button type="button" class="btn-pwd-toggle" onclick="togglePwd('pwdInput', this)" tabindex="-1">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <!-- Canlı Şifre Gücü Çubuğu -->
+                        <div class="strength-bar-wrap" id="strengthWrap" style="display: none;">
+                            <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
+                            <span class="strength-label" id="strengthText"></span>
+                        </div>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+
+                    <!-- Şifre Tekrar & Eşleşme -->
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmPassword" class="form-label">Şifreyi Tekrarla</label>
+                        <div class="input-wrap">
+                            <i class="bi bi-shield-lock input-icon"></i>
+                            <input type="password" asp-for="ConfirmPassword" id="confirmInput" class="form-control has-toggle" placeholder="••••••••" autocomplete="new-password" />
+                            <button type="button" class="btn-pwd-toggle" onclick="togglePwd('confirmInput', this)" tabindex="-1">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <!-- Canlı Eşleşme Bildirimi -->
+                        <div class="match-hint" id="matchHint"></div>
+                        <span asp-validation-for="ConfirmPassword"></span>
+                    </div>
+
+                    <div class="col-12 mt-3">
+                        <button type="submit" class="btn-register">
+                            <span>Hesap Oluştur</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                Zaten hesabın var mı? <a href="/Login/SignIn">Giriş Yap</a>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Şifre Göster / Gizle
+        function togglePwd(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            const isPwd = input.type === 'password';
+            input.type = isPwd ? 'text' : 'password';
+            icon.classList.toggle('bi-eye', !isPwd);
+            icon.classList.toggle('bi-eye-slash', isPwd);
+        }
+
+        // Canlı Şifre Gücü & Eşleşme Kontrolü
+        const pwdInput = document.getElementById('pwdInput');
+        const confirmInput = document.getElementById('confirmInput');
+        const strengthWrap = document.getElementById('strengthWrap');
+        const strengthFill = document.getElementById('strengthFill');
+        const strengthText = document.getElementById('strengthText');
+        const matchHint = document.getElementById('matchHint');
+
+        pwdInput.addEventListener('input', function () {
+            const val = pwdInput.value;
+            if (!val) {
+                strengthWrap.style.display = 'none';
+            } else {
+                strengthWrap.style.display = 'flex';
+                let score = 0;
+                if (val.length >= 6) score++;
+                if (/[A-Z]/.test(val)) score++;
+                if (/[0-9]/.test(val)) score++;
+                if (/[^A-Za-z0-9]/.test(val)) score++;
+
+                const levels = [
+                    { width: '25%', color: '#9E4638', text: 'Zayıf' },
+                    { width: '50%', color: '#D69469', text: 'Orta' },
+                    { width: '75%', color: '#6E9B79', text: 'İyi' },
+                    { width: '100%', color: '#4D7A5B', text: 'Güçlü' }
+                ];
+                const lvl = levels[Math.max(0, score - 1)];
+                strengthFill.style.width = lvl.width;
+                strengthFill.style.backgroundColor = lvl.color;
+                strengthText.textContent = lvl.text;
+                strengthText.style.color = lvl.color;
+            }
+            checkMatch();
+        });
+
+        confirmInput.addEventListener('input', checkMatch);
+
+        function checkMatch() {
+            if (!confirmInput.value) {
+                matchHint.style.display = 'none';
+                return;
+            }
+            matchHint.style.display = 'block';
+            if (pwdInput.value === confirmInput.value) {
+                matchHint.textContent = '✓ Şifreler eşleşiyor';
+                matchHint.style.color = '#4D7A5B';
+            } else {
+                matchHint.textContent = '✕ Şifreler eşleşmiyor';
+                matchHint.style.color = '#9E4638';
+            }
+        }
+    </script>
+
+</body>
+</html>

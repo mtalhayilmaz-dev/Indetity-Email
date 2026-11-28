@@ -3,12 +3,10 @@
 @model List<Message>
 
 @{
-    
     Layout = "~/Views/MessageLayout/Index.cshtml";
-
     var tr = new CultureInfo("tr-TR");
-    var totalCount = Model?.Count ?? 0;
-    var unreadCount = Model?.Count(x => !x.IsRead) ?? 0;
+    var users = ViewBag.Users as List<AppUser>;
+    var currentSearch = Context.Request.Query["search"].ToString();
 }
 
 @functions {
@@ -16,7 +14,6 @@
     private static readonly string[] AvatarClasses =
         { "avatar-sage", "avatar-mist", "avatar-sand", "avatar-peach", "avatar-stone", "avatar-rose" };
 
-    // "ayse.demir@ornek.com" -> "Ayse Demir"
     public string SenderName(string? email)
     {
         if (string.IsNullOrWhiteSpace(email)) return "Bilinmeyen";
@@ -24,7 +21,6 @@
         return Tr.TextInfo.ToTitleCase(local.ToLower(Tr));
     }
 
-    // "Ayse Demir" -> "AD"
     public string Initials(string name)
     {
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -33,21 +29,15 @@
         return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
     }
 
-    // Aynı gönderen her zaman aynı rengi alır
     public string AvatarClass(string? email)
     {
         var sum = (email ?? "").Sum(c => (int)c);
         return AvatarClasses[sum % AvatarClasses.Length];
     }
 
-    // Bugün -> 09:42, dün -> Dün, aynı yıl -> 9 Kas, eski -> 9 Kas 2025
     public string FormatDate(DateTime date)
     {
-        var today = DateTime.Today;
-        if (date.Date == today) return date.ToString("HH:mm", Tr);
-        if (date.Date == today.AddDays(-1)) return "Dün";
-        if (date.Year == today.Year) return date.ToString("d MMM", Tr);
-        return date.ToString("d MMM yyyy", Tr);
+        return date.ToString("d MMM HH:mm", Tr);
     }
 
     public string Preview(string? text, int max = 160)
@@ -57,7 +47,6 @@
         return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
     }
 
-    // Kategori adına göre etiket rengi
     public string LabelClass(string? categoryName) => categoryName?.Trim().ToLower(Tr) switch
     {
         "iş" => "label-work",
@@ -69,40 +58,69 @@
     };
 }
 
+<style>
+    .mail-star-btn {
+        border: 0;
+        background: transparent;
+        padding: 0 .25rem;
+        color: #adb5bd;
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+        transition: transform .12s ease, color .12s ease;
+    }
+
+    .mail-star-btn:hover {
+        transform: scale(1.15);
+        color: #f59e0b;
+    }
+
+    .mail-star-btn.is-starred {
+        color: #f59e0b;
+    }
+</style>
+
 <main class="inbox-container">
 
     <div class="inbox-header">
         <div>
             <h1 class="inbox-title">
                 Gelen Kutusu
-                <span class="inbox-stat"><span id="totalCount">@totalCount</span> mesaj</span>
-                <span class="inbox-stat is-unread"><span id="unreadCount">@unreadCount</span> okunmamış</span>
+                <span class="inbox-stat"><span id="totalCount">@ViewBag.totalMsj</span> mesaj</span>
+                <span class="inbox-stat is-unread"><span id="unreadCount">@ViewBag.TotalCount</span> okunmamış</span>
             </h1>
             <p class="inbox-subtitle">Gelen mesajlarınızı görüntüleyin ve yönetin.</p>
         </div>
         <span class="inbox-updated"><i class="bi bi-arrow-repeat me-1"></i>Son eşitleme: bugün @DateTime.Now.ToString("HH:mm", tr)</span>
     </div>
 
-    <!-- Filtreler ve arama -->
-    <div class="inbox-filter-bar">
+    <div class="inbox-filter-bar d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="inbox-filters" role="tablist">
             <button type="button" class="inbox-filter active" data-filter="all">
-                Tümü <span class="filter-count" data-count="all">@totalCount</span>
+                Tümü <span class="filter-count" data-count="all">@ViewBag.totalMsj</span>
             </button>
             <button type="button" class="inbox-filter" data-filter="unread">
-                Okunmamış <span class="filter-count" data-count="unread">@unreadCount</span>
+                Okunmamış <span class="filter-count" data-count="unread">@ViewBag.TotalCount</span>
             </button>
         </div>
 
-        <div class="inbox-search">
+        <form action="/Message/Inbox" method="get" class="inbox-search d-flex align-items-center gap-1">
             <i class="bi bi-search"></i>
-            <input type="search" id="inboxSearch" placeholder="Gönderen, konu veya içerikte ara" aria-label="Gelen kutusunda ara">
-        </div>
+            <input type="search"
+                   id="inboxSearch"
+                   name="search"
+                   value="@currentSearch"
+                   placeholder="Gönderen, konu veya içerikte ara"
+                   aria-label="Gelen kutusunda ara"
+                   onkeydown="if(event.key==='Enter'){ this.form.submit(); }" />
+        </form>
     </div>
 
     <section class="inbox-panel">
 
-        <!-- Toplu işlem araç çubuğu -->
         <div class="inbox-toolbar" id="inboxToolbar">
             <input class="form-check-input" type="checkbox" id="selectAll" data-bs-toggle="tooltip" data-bs-title="Tümünü seç" aria-label="Tümünü seç">
 
@@ -114,20 +132,20 @@
             <button type="button" class="icon-btn bulk-action" id="markUnreadBtn" data-bs-toggle="tooltip" data-bs-title="Okunmadı olarak işaretle" aria-label="Okunmadı olarak işaretle">
                 <i class="bi bi-envelope"></i>
             </button>
-            <button type="button" class="icon-btn bulk-action" id="deleteBtn" data-bs-toggle="tooltip" data-bs-title="Sil" aria-label="Sil">
+            <button type="button" class="icon-btn bulk-action" id="inboxDeleteBtn" onclick="silSeciliMesajlari()" data-bs-toggle="tooltip" data-bs-title="Çöp kutusuna taşı" aria-label="Çöp kutusuna taşı">
                 <i class="bi bi-trash3"></i>
             </button>
 
             <span class="toolbar-divider"></span>
 
-            <a asp-action="Inbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
+            <a href="/Message/Inbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
                 <i class="bi bi-arrow-clockwise"></i>
             </a>
 
             <span class="selection-info" id="selectionInfo"></span>
 
             <div class="toolbar-pagination">
-                <span>@(totalCount == 0 ? "0" : $"1–{totalCount}") / @totalCount</span>
+                <span>@((Model?.Count ?? 0) == 0 ? "0" : $"1–{Model!.Count}") / @(Model?.Count ?? 0)</span>
                 <button type="button" class="icon-btn" disabled aria-label="Önceki sayfa"><i class="bi bi-chevron-left"></i></button>
                 <button type="button" class="icon-btn" disabled aria-label="Sonraki sayfa"><i class="bi bi-chevron-right"></i></button>
             </div>
@@ -138,14 +156,24 @@
             {
                 foreach (var mail in Model)
                 {
-                    var name = SenderName(mail.SenderEmail);
+                    var senderUser = users?.FirstOrDefault(u => u.Email == mail.SenderEmail);
+                    var name = senderUser != null ? (senderUser.Name + " " + senderUser.Surname) : SenderName(mail.SenderEmail);
                     var categoryName = mail.Category?.CategoryName;
 
-                    <li class="mail-item" data-id="@mail.MessageID" data-read="@(mail.IsRead ? "true" : "false")">
+                    <li class="mail-item @(mail.IsRead ? "" : "is-unread")" data-id="@mail.MessageID" data-read="@(mail.IsRead ? "true" : "false")">
                         <label class="mail-select"><input class="form-check-input mail-check" type="checkbox" value="@mail.MessageID" aria-label="Mesajı seç"></label>
+
+                        <a href="javascript:void(0);"
+                           onclick="toggleStar(this, @mail.MessageID, @(mail.IsStarred ? "true" : "false"))"
+                           class="mail-star-btn @(mail.IsStarred ? "is-starred" : "")"
+                           title="@(mail.IsStarred ? "Yıldızı kaldır" : "Yıldızla")"
+                           aria-label="@(mail.IsStarred ? "Yıldızı kaldır" : "Yıldızla")">
+                            <i class="bi @(mail.IsStarred ? "bi-star-fill" : "bi-star")"></i>
+                        </a>
+
                         <span class="mail-avatar @AvatarClass(mail.SenderEmail)">@Initials(name)</span>
                         <span class="mail-sender" title="@mail.SenderEmail">@name</span>
-                        <a asp-controller="Message" asp-action="MessageDetail" asp-route-id="@mail.MessageID" class="mail-body">
+                        <a href="/Message/MessageDetail/@mail.MessageID" onclick="window.location.href=this.href; return false;" class="mail-body">
                             <span class="mail-subject">@mail.Subject</span>
                             <span class="mail-preview">@Preview(mail.MessageDetail)</span>
                         </a>
@@ -161,18 +189,53 @@
             }
         </ul>
 
-        <!-- Liste boşsa veya filtre sonucu boşsa gösterilir -->
-        <div class="mail-empty" id="mailEmpty" @(totalCount == 0 ? "" : "hidden")>
+        <div class="mail-empty" id="mailEmpty" @((Model?.Count ?? 0) == 0 ? "" : "hidden")>
             <i class="bi bi-inbox"></i>
             <strong>Mesaj bulunamadı</strong>
-            @(totalCount == 0 ? "Gelen kutunuzda henüz mesaj yok." : "Seçili filtre veya aramayla eşleşen bir mesaj yok.")
+            @((ViewBag.totalMsj ?? 0) == 0 ? "Gelen kutunuzda henüz mesaj yok." : "Seçili filtre veya aramayla eşleşen bir mesaj yok.")
         </div>
 
         <div class="inbox-footer">
-            <span>Bu klasörde <span id="footerTotal">@totalCount</span> mesaj bulunuyor.</span>
+            <span>Bu klasörde <span id="footerTotal">@(Model?.Count ?? 0)</span> mesaj bulunuyor.</span>
             <span class="d-none d-sm-inline">Mesajlar 30 gün sonra arşive taşınır.</span>
         </div>
     </section>
 </main>
 
+<script>
+    function toggleStar(el, id, isStarred) {
+        const url = isStarred
+            ? `/Message/YıldızlıMsjFalse/${id}`
+            : `/Message/YıldızlıMsjTrue/${id}`;
 
+        fetch(url, { method: 'GET', credentials: 'same-origin' }).then(() => {
+            const nextState = !isStarred;
+            el.classList.toggle('is-starred', nextState);
+            el.setAttribute('onclick', `toggleStar(this, ${id}, ${nextState})`);
+            el.setAttribute('title', nextState ? 'Yıldızı kaldır' : 'Yıldızla');
+            el.setAttribute('aria-label', nextState ? 'Yıldızı kaldır' : 'Yıldızla');
+
+            const icon = el.querySelector('i');
+            if (icon) {
+                icon.className = nextState ? 'bi bi-star-fill' : 'bi bi-star';
+            }
+        });
+    }
+
+    async function silSeciliMesajlari() {
+        const secili = document.querySelectorAll('.mail-check:checked');
+        if (secili.length === 0) {
+            alert('Lütfen çöp kutusuna taşımak istediğiniz en az bir mesajı seçin.');
+            return;
+        }
+
+        for (const cb of secili) {
+            await fetch(`/Message/DeleteByReceiver/${cb.value}`, {
+                method: 'GET',
+                credentials: 'same-origin'
+            });
+        }
+
+        window.location.href = '/Message/InBox';
+    }
+</script>

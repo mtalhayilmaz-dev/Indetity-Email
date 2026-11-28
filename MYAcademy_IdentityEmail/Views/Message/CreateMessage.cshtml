@@ -1,9 +1,10 @@
 ﻿@using MYAcademy_IdentityEmail.Entities
+@using Microsoft.AspNetCore.Mvc.Rendering
 @model Message
 
 @{
-   
     Layout = "~/Views/MessageLayout/Index.cshtml";
+    var kategoriList = ViewBag.KategoriList as List<SelectListItem> ?? new List<SelectListItem>();
 }
 
 <style>
@@ -33,7 +34,8 @@
         color: #6c757d;
     }
 
-    .compose-field input {
+    .compose-field input,
+    .compose-field select {
         flex: 1;
         border: 0;
         outline: 0;
@@ -76,12 +78,13 @@
 
     .compose-error {
         display: block;
-        padding: 0 1.25rem .5rem calc(1.25rem + 64px + .75rem);
+        padding: .25rem 1.25rem .45rem calc(1.25rem + 64px + .75rem);
         font-size: .8rem;
         color: #dc3545;
     }
 
-    .compose-error:empty {
+    .compose-error:empty,
+    .compose-error .field-validation-valid {
         display: none;
     }
 
@@ -103,9 +106,20 @@
         font-weight: 500;
     }
 
-    .compose-send .spinner-border {
-        width: 1rem;
-        height: 1rem;
+    .compose-draft {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        padding: .5rem 1rem;
+        border-radius: 999px;
+        font-size: .875rem;
+        font-weight: 500;
+    }
+
+    .compose-send .spinner-border,
+    .compose-draft .spinner-border {
+        width: .95rem;
+        height: .95rem;
         border-width: .15em;
     }
 
@@ -145,17 +159,21 @@
             <h1 class="inbox-title">Yeni Mesaj</h1>
             <p class="inbox-subtitle">Alıcıyı, konuyu ve mesajınızı yazıp gönderin.</p>
         </div>
-        <a asp-action="Sendbox" class="btn btn-sm btn-outline-secondary">
+        <a asp-action="SendBox" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-send me-1"></i>Giden Kutusu
         </a>
     </div>
 
     <form asp-action="CreateMessage" method="post" id="composeForm" autocomplete="off">
+        @Html.AntiForgeryToken()
         <section class="inbox-panel compose-panel">
 
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger m-3 mb-0"></div>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger m-3 mb-0"></div>
+            }
 
-            <!-- Gönderen (sunucu tarafında giriş yapan kullanıcıdan alınır) -->
+            <!-- Gönderen -->
             <div class="compose-field">
                 <label>Kimden</label>
                 <span class="compose-from">@(User.Identity?.Name ?? "—")</span>
@@ -164,12 +182,21 @@
             <!-- Alıcı -->
             <div class="compose-field">
                 <label asp-for="ReceiverEmail">Kime</label>
-                <input asp-for="ReceiverEmail" type="email" required
+                <input asp-for="ReceiverEmail" type="text" required
                        placeholder="ornek@mail.com"
                        aria-label="Alıcı e-posta adresi" autofocus>
                 <i class="bi bi-person field-icon"></i>
             </div>
             <span asp-validation-for="ReceiverEmail" class="compose-error"></span>
+
+            <!-- Kategori -->
+            <div class="compose-field">
+                <label asp-for="CategoryID">Kategori</label>
+                <select asp-for="CategoryID" asp-items="kategoriList" class="form-select border-0 bg-transparent shadow-none" required>
+                    <option value="">Kategori seçin…</option>
+                </select>
+            </div>
+            <span asp-validation-for="CategoryID" class="compose-error"></span>
 
             <!-- Konu -->
             <div class="compose-field">
@@ -190,12 +217,18 @@
 
             <!-- İşlemler -->
             <div class="compose-actions">
-                <button type="submit" class="btn btn-primary compose-send" id="sendBtn">
+                <button type="submit" name="actionType" value="send" class="btn btn-primary compose-send" id="sendBtn">
                     <i class="bi bi-send-fill"></i>
                     <span>Gönder</span>
                 </button>
 
-                <a asp-action="Inbox" class="icon-btn" id="discardBtn"
+                <button type="submit" asp-action="SaveDraft" formnovalidate
+        class="btn btn-outline-secondary compose-draft" id="draftBtn">
+    <i class="bi bi-file-earmark-plus"></i>
+    <span>Taslağa Kaydet</span>
+</button>
+
+                <a asp-action="InBox" class="icon-btn" id="discardBtn"
                    data-bs-toggle="tooltip" data-bs-title="Vazgeç" aria-label="Vazgeç">
                     <i class="bi bi-trash3"></i>
                 </a>
@@ -214,38 +247,62 @@
     (function () {
         const form = document.getElementById('composeForm');
         const sendBtn = document.getElementById('sendBtn');
+        const draftBtn = document.getElementById('draftBtn');
+        const sendBtnDefaultHtml = sendBtn.innerHTML;
+        const draftBtnDefaultHtml = draftBtn.innerHTML;
         const textarea = form.querySelector('textarea');
         const counter = document.getElementById('charCounter');
         const discardBtn = document.getElementById('discardBtn');
         let submitting = false;
+        let clickedAction = 'send';
 
-        // Karakter sayacı
+        const resetButtons = () => {
+            submitting = false;
+            sendBtn.disabled = false;
+            draftBtn.disabled = false;
+            sendBtn.innerHTML = sendBtnDefaultHtml;
+            draftBtn.innerHTML = draftBtnDefaultHtml;
+        };
+
         const updateCounter = () => {
             counter.textContent = `${textarea.value.length} / ${textarea.maxLength}`;
         };
         textarea.addEventListener('input', updateCounter);
         updateCounter();
 
-        // Ctrl/Cmd + Enter ile gönder
+        sendBtn.addEventListener('click', () => { clickedAction = 'send'; });
+        draftBtn.addEventListener('click', () => { clickedAction = 'draft'; });
+
         form.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 e.preventDefault();
-                form.requestSubmit();
+                clickedAction = 'send';
+                form.requestSubmit(sendBtn);
             }
         });
 
-        // Çift gönderimi engelle
         form.addEventListener('submit', (e) => {
-            if (!form.checkValidity()) return;
+            const isDraft = clickedAction === 'draft';
+
+            if (!isDraft && !form.checkValidity()) {
+                resetButtons();
+                return;
+            }
+
             if (submitting) { e.preventDefault(); return; }
             submitting = true;
             sendBtn.disabled = true;
-            sendBtn.innerHTML = '<span class="spinner-border" role="status" aria-hidden="true"></span><span>Gönderiliyor…</span>';
+            draftBtn.disabled = true;
+
+            if (isDraft) {
+                draftBtn.innerHTML = '<span class="spinner-border" role="status" aria-hidden="true"></span><span>Kaydediliyor…</span>';
+            } else {
+                sendBtn.innerHTML = '<span class="spinner-border" role="status" aria-hidden="true"></span><span>Gönderiliyor…</span>';
+            }
         });
 
-        // Yazılmış bir taslak varken vazgeçerken onay iste
         const isDirty = () =>
-            [...form.querySelectorAll('input[type=email], input[type=text], textarea')]
+            [...form.querySelectorAll('input[type=text], select, textarea')]
                 .some(el => el.value.trim() !== '');
 
         discardBtn.addEventListener('click', (e) => {
@@ -253,19 +310,16 @@
                 e.preventDefault();
                 return;
             }
-            submitting = true; // onaylandı, sayfadan çıkış uyarısını atla
+            submitting = true;
         });
 
-        // Kaydedilmemiş taslakla sayfadan çıkarken tarayıcı uyarısı
         window.addEventListener('beforeunload', (e) => {
             if (!submitting && isDirty()) e.preventDefault();
         });
 
-        // Bootstrap tooltip'leri
         if (window.bootstrap?.Tooltip) {
             form.querySelectorAll('[data-bs-toggle="tooltip"]')
                 .forEach(el => new bootstrap.Tooltip(el));
         }
     })();
 </script>
-

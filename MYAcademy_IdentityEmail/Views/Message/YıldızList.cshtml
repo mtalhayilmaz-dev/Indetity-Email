@@ -1,0 +1,136 @@
+﻿@using MYAcademy_IdentityEmail.Entities
+@model List<Message>
+
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+}
+
+<style>
+    .starred-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .starred-table th {
+        font-size: .8rem;
+        font-weight: 600;
+        color: #6c757d;
+        padding: .85rem 1.25rem;
+        border-bottom: 1px solid rgba(0, 0, 0, .07);
+        background: rgba(0, 0, 0, .015);
+    }
+
+    .starred-table td {
+        padding: .9rem 1.25rem;
+        border-bottom: 1px solid rgba(0, 0, 0, .06);
+        font-size: .92rem;
+        vertical-align: middle;
+    }
+
+    .starred-table tbody tr:hover {
+        background-color: rgba(13, 110, 253, .03);
+    }
+
+    .star-badge {
+        font-size: .75rem;
+        font-weight: 500;
+        color: #b45309;
+        background: rgba(245, 158, 11, .14);
+        padding: .2rem .55rem;
+        border-radius: 6px;
+        margin-right: .5rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3.5rem 1rem;
+        color: #6c757d;
+    }
+
+    .empty-state i {
+        font-size: 2.5rem;
+        color: #adb5bd;
+        display: block;
+        margin-bottom: .75rem;
+    }
+</style>
+
+<main class="inbox-container">
+
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">Yıldızlı Mesajlar</h1>
+            <p class="inbox-subtitle">Yıldızladığınız önemli mesajlarınız (<span id="starredCountText">@(Model?.Count ?? 0)</span> adet).</p>
+        </div>
+        <a asp-action="InBox" asp-controller="Message" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-inbox me-1"></i>Gelen Kutusu
+        </a>
+    </div>
+
+    <section class="inbox-panel p-0 overflow-hidden">
+        @if (Model == null || !Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-star"></i>
+                <h5>Yıldızlı mesajınız bulunmuyor</h5>
+                <p class="mb-3">Mesajlarınızı yıldızlayarak hızlıca ulaşmak için buradan takip edebilirsiniz.</p>
+                <a asp-action="InBox" asp-controller="Message" class="btn btn-sm btn-outline-primary">Gelen Kutusuna Git</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="starred-table">
+                    <thead>
+                        <tr>
+                            <th>Gönderen</th>
+                            <th>Konu</th>
+                            <th>Tarih</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="star-badge"><i class="bi bi-star-fill"></i> Yıldızlı</span>
+                                    @(string.IsNullOrWhiteSpace(item.SenderEmail) ? "(Gönderen yok)" : item.SenderEmail)
+                                </td>
+                                <td>
+                                    <strong>@(string.IsNullOrWhiteSpace(item.Subject) ? "(Konu yok)" : item.Subject)</strong>
+                                </td>
+                                <td class="text-muted">
+                                    @item.SendDate.ToString("dd.MM.yyyy HH:mm")
+                                </td>
+                                <td class="text-end">
+                                    <button type="button"
+                                            onclick="removeStarInList(this, @item.MessageID)"
+                                            class="btn btn-sm btn-outline-warning text-dark">
+                                        <i class="bi bi-star"></i> Yıldızı Kaldır
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+</main>
+
+<script>
+    function removeStarInList(btn, id) {
+        fetch(`/Message/YıldızlıMsjFalse/${id}`, { method: 'GET' }).then(() => {
+            const row = btn.closest('tr');
+            if (row) row.remove();
+
+            const countEl = document.getElementById('starredCountText');
+            if (countEl) {
+                const current = parseInt(countEl.textContent || '0', 10);
+                countEl.textContent = Math.max(0, current - 1);
+            }
+        });
+    }
+</script>
