@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MYAcademy_IdentityEmail")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+be4354f54bc4583d5c26668494471b472d4d171d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3a7c4aecc8e753a48942adfd44a379e3d64107ab")]
 [assembly: System.Reflection.AssemblyProductAttribute("MYAcademy_IdentityEmail")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MYAcademy_IdentityEmail")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

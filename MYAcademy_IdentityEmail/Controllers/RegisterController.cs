@@ -13,7 +13,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MYAcademy_IdentityEmail.Controllers
 {
-   
+
     public class RegisterController : Controller
     {
         //Kullanıcı üye olsun diye yapıyoruz
@@ -31,10 +31,15 @@ namespace MYAcademy_IdentityEmail.Controllers
         {
             return View();
         }
-        [HttpPost]
 
+        [HttpPost]
         public async Task<IActionResult> SignUp(UserRegisterViewModel userRegisterViewModel)
         {
+            if (userRegisterViewModel == null || !ModelState.IsValid)
+            {
+                return View(userRegisterViewModel);
+            }
+
             Random random = new Random();
             int validationCode = random.Next(100000, 1000000);
             AppUser appUser = new AppUser()
@@ -190,7 +195,7 @@ namespace MYAcademy_IdentityEmail.Controllers
             smtpClient.Send(mimeMessage);
             smtpClient.Disconnect(true);
 
-           
+
             return RedirectToAction("ConfirmEmail", "Register", new { email = user.Email });
         }
 

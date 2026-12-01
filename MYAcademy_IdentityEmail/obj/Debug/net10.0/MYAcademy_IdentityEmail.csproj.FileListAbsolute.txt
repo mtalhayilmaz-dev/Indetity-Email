@@ -276,7 +276,6 @@ C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\staticwebassets.development.json
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\staticwebassets.build.endpoints.json
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\swae.build.ex.cache
-C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\MYAcadem.EC293799.Up2Date
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\MYAcademy_IdentityEmail.dll
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\obj\Debug\net10.0\refint\MYAcademy_IdentityEmail.dll
