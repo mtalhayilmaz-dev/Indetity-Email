@@ -61,6 +61,8 @@ wwwroot\lib\jquery\dist\jquery.slim.js
 wwwroot\lib\jquery\dist\jquery.slim.min.js
 wwwroot\lib\jquery\dist\jquery.slim.min.map
 wwwroot\lib\jquery\LICENSE.txt
+wwwroot\userImages\1b26bd9c-f723-4e6b-b10b-ceb57c5d0b65.jpg
+wwwroot\userImages\e1b16dcd-f4ba-4e9f-8ec0-b649c3a75918.jpg
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\wwwroot\lib\jquery\LICENSE.txt
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\wwwroot\lib\jquery\dist\jquery.slim.min.map
 C:\Users\musta\source\repos\MYAcademy_IdentityEmail\MYAcademy_IdentityEmail\wwwroot\lib\jquery\dist\jquery.slim.min.js

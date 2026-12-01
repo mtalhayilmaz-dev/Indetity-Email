@@ -1,5 +1,14 @@
 ﻿@model MYAcademy_IdentityEmail.Entities.AppUser
 
+@{
+    var fullName = Model != null ? $"{Model.Name} {Model.Surname}".Trim() : "Kullanıcı";
+    var initials = string.Join("", fullName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(x => char.ToUpper(x[0])));
+    if (string.IsNullOrWhiteSpace(initials)) initials = "U";
+}
+
 <!-- =================================================
              _Navbar.cshtml
              ================================================= -->
@@ -23,20 +32,31 @@
         {
             <div class="dropdown">
                 <button type="button" class="user-toggle dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="user-avatar">@Model.ImageUrl</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                    {
+                        <img src="@Model.ImageUrl"
+                             alt="@fullName"
+                             class="user-avatar"
+                             style="object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <span class="user-avatar">@initials</span>
+                    }
+
                     <span class="d-none d-md-block">
-                        <span class="user-name">@Model.Name</span>
+                        <span class="user-name">@fullName</span>
                         <span class="user-email">@Model.Email</span>
                     </span>
                     <i class="bi bi-chevron-down d-none d-md-inline"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li class="dropdown-header-user">
-                        <span class="user-name">@Model.Name</span>
+                        <span class="user-name">@fullName</span>
                         <span class="user-email">@Model.Email</span>
                     </li>
-                    <li><a class="dropdown-item" href="#"><i class="bi bi-person"></i>Profilim</a></li>
-                    <li><a class="dropdown-item" href="#"><i class="bi bi-gear"></i>Ayarlar</a></li>
+                    <li><a class="dropdown-item" href="/Profile/Index"><i class="bi bi-person"></i>Profilim</a></li>
+                    <li><a class="dropdown-item" href="/Profile/UpdateProfile"><i class="bi bi-gear"></i>Profili Düzenle</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <form asp-controller="Login" asp-action="LogOut" method="post">

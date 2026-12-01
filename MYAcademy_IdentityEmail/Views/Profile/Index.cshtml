@@ -1,0 +1,759 @@
+﻿@model MYAcademy_IdentityEmail.Entities.AppUser
+
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    ViewData["Title"] = "Profil Bilgilerim";
+
+    var fullName = $"{Model?.Name} {Model?.Surname}".Trim();
+    var initials = string.Join("", fullName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(x => char.ToUpper(x[0])));
+    if (string.IsNullOrWhiteSpace(initials)) initials = "U";
+
+    var hasName = !string.IsNullOrWhiteSpace(Model?.Name) && !string.IsNullOrWhiteSpace(Model?.Surname);
+    var hasPhoto = !string.IsNullOrWhiteSpace(Model?.ImageUrl);
+    var emailOk = Model != null && Model.EmailConfirmed;
+    var doneCount = (hasName ? 1 : 0) + (hasPhoto ? 1 : 0) + (emailOk ? 1 : 0);
+    var percent = doneCount * 100 / 3;
+}
+
+<style>
+    .profile-wrap {
+        max-width: 1500px;
+        width: 100%;
+    }
+
+    .p-breadcrumb {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        margin-bottom: 0.4rem;
+    }
+
+        .p-breadcrumb a {
+            color: #4D7A5B;
+            text-decoration: none;
+        }
+
+            .p-breadcrumb a:hover {
+                text-decoration: underline;
+            }
+
+    .p-card {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .p-avatar-box {
+        width: 104px;
+        height: 104px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: linear-gradient(135deg, #4D7A5B, #375c43);
+        color: #ffffff;
+        font-size: 1.95rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 3px solid rgba(77, 122, 91, 0.18);
+        box-shadow: 0 6px 16px rgba(77, 122, 91, 0.16);
+    }
+
+    .p-badge-ok, .p-badge-warn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.72rem;
+        font-weight: 500;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+    }
+
+    .p-badge-ok {
+        background: rgba(77, 122, 91, 0.12);
+        color: #375c43;
+    }
+
+    .p-badge-warn {
+        background: rgba(217, 119, 6, 0.12);
+        color: #b45309;
+    }
+
+    .p-info-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        text-align: left;
+    }
+
+        .p-info-list li {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            font-size: 0.82rem;
+            padding: 0.55rem 0;
+            border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+        }
+
+            .p-info-list li:last-child {
+                border-bottom: 0;
+            }
+
+        .p-info-list .k {
+            color: #64748b;
+        }
+
+        .p-info-list .v {
+            color: #1e293b;
+            font-weight: 500;
+            text-align: right;
+            word-break: break-all;
+        }
+
+    .p-section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 1.15rem;
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+        .p-section-title i {
+            color: #4D7A5B;
+            font-size: 1.1rem;
+        }
+
+    .p-label {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #475569;
+        margin-bottom: 0.35rem;
+    }
+
+        .p-label .req {
+            color: #dc2626;
+            margin-left: 2px;
+        }
+
+    .p-hint {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        margin-top: 0.3rem;
+    }
+
+    .p-input {
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        padding: 0.55rem 0.8rem;
+        font-size: 0.92rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+        .p-input:focus {
+            border-color: #4D7A5B;
+            box-shadow: 0 0 0 3px rgba(77, 122, 91, 0.14);
+        }
+
+        .p-input[readonly] {
+            background-color: #f8fafc;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+    .p-pass-group {
+        position: relative;
+    }
+
+        .p-pass-group .p-input {
+            padding-right: 2.6rem;
+        }
+
+    .p-pass-toggle {
+        position: absolute;
+        right: 0.55rem;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #94a3b8;
+        padding: 0.25rem 0.4rem;
+        line-height: 1;
+    }
+
+        .p-pass-toggle:hover {
+            color: #4D7A5B;
+        }
+
+    .p-strength {
+        height: 5px;
+        border-radius: 99px;
+        background: #e2e8f0;
+        overflow: hidden;
+        margin-top: 0.5rem;
+    }
+
+        .p-strength > span {
+            display: block;
+            height: 100%;
+            width: 0;
+            transition: width 0.2s ease, background-color 0.2s ease;
+        }
+
+    .p-strength-text {
+        font-size: 0.75rem;
+        margin-top: 0.3rem;
+        color: #64748b;
+    }
+
+    .p-rules {
+        list-style: none;
+        padding: 0;
+        margin: 0.9rem 0 0;
+        font-size: 0.78rem;
+        color: #64748b;
+    }
+
+        .p-rules li {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 0.2rem;
+        }
+
+            .p-rules li.ok {
+                color: #375c43;
+            }
+
+            .p-rules li i {
+                font-size: 0.85rem;
+            }
+
+    .p-note {
+        display: flex;
+        gap: 0.65rem;
+        background: #f8fafc;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        font-size: 0.78rem;
+        color: #64748b;
+    }
+
+        .p-note i {
+            color: #4D7A5B;
+            font-size: 1.05rem;
+            margin-top: 1px;
+        }
+
+    .field-validation-error {
+        color: #dc2626;
+        font-size: 0.75rem;
+        display: block;
+        margin-top: 0.25rem;
+    }
+
+    .btn-postane {
+        background-color: #4D7A5B;
+        border-color: #4D7A5B;
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 0.52rem 1.15rem;
+        font-size: 0.88rem;
+        font-weight: 500;
+        transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+        .btn-postane:hover {
+            background-color: #3e644a;
+            border-color: #3e644a;
+            color: #ffffff;
+        }
+
+        .btn-postane:active {
+            transform: scale(0.99);
+        }
+
+        .btn-postane:disabled {
+            background-color: #a9c1b2;
+            border-color: #a9c1b2;
+            color: #fff;
+            cursor: not-allowed;
+        }
+
+    .p-rules {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 1rem;
+    }
+
+    .p-progress {
+        height: 8px;
+        border-radius: 99px;
+        background: #e2e8f0;
+        overflow: hidden;
+    }
+
+        .p-progress > span {
+            display: block;
+            height: 100%;
+            background: linear-gradient(90deg, #4D7A5B, #6aa07b);
+            border-radius: 99px;
+        }
+
+    .p-check {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font-size: 0.84rem;
+    }
+
+        .p-check li {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+            color: #475569;
+        }
+
+            .p-check li:last-child {
+                border-bottom: 0;
+            }
+
+            .p-check li.done i {
+                color: #4D7A5B;
+            }
+
+            .p-check li.todo i {
+                color: #cbd5e1;
+            }
+
+        .p-check .tag {
+            margin-left: auto;
+            font-size: 0.72rem;
+            color: #94a3b8;
+        }
+
+    .p-tip {
+        display: flex;
+        gap: 0.7rem;
+        font-size: 0.82rem;
+        color: #475569;
+        padding: 0.6rem 0;
+    }
+
+        .p-tip + .p-tip {
+            border-top: 1px dashed rgba(15, 23, 42, 0.08);
+        }
+
+        .p-tip .ico {
+            flex: 0 0 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(77, 122, 91, 0.1);
+            color: #4D7A5B;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .p-tip strong {
+            display: block;
+            color: #1e293b;
+            font-size: 0.84rem;
+            margin-bottom: 1px;
+        }
+</style>
+
+<main class="inbox-container profile-wrap">
+
+    <div class="inbox-header mb-4">
+        <div>
+            <div class="p-breadcrumb">
+                <a href="/Message/InBox">Ana Sayfa</a> <i class="bi bi-chevron-right mx-1" style="font-size:.65rem"></i> Hesap
+                <i class="bi bi-chevron-right mx-1" style="font-size:.65rem"></i> Profil
+            </div>
+            <h1 class="inbox-title">Profil Bilgilerim</h1>
+            <p class="inbox-subtitle">Hesap bilgilerinizi, profil fotoğrafınızı ve şifrenizi buradan yönetebilirsiniz.</p>
+        </div>
+        <a href="/Message/InBox" class="btn btn-sm btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i>Gelen Kutusuna Dön
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show small rounded-3 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-1"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="row g-4 align-items-start">
+
+        <!-- SOL: Profil kartı (fotoğraf değiştirme dahil, kompakt) -->
+        <div class="col-xl-3 col-lg-4">
+            <div class="p-card text-center">
+
+                @if (hasPhoto)
+                {
+                    <img id="avatarPreview" src="@Model.ImageUrl" alt="@fullName profil fotoğrafı" class="p-avatar-box mb-3 mx-auto" />
+                }
+                else
+                {
+                    <div id="avatarFallback" class="p-avatar-box mb-3 mx-auto">@initials</div>
+                    <img id="avatarPreview" src="" alt="Önizleme" class="p-avatar-box mb-3 mx-auto d-none" />
+                }
+
+                <h5 class="fw-semibold mb-1 text-dark">
+                    @(string.IsNullOrWhiteSpace(fullName) ? "Kullanıcı" : fullName)
+                </h5>
+                <div class="text-muted small mb-2">@Model?.Email</div>
+
+                <div class="mb-3">
+                    @if (emailOk)
+                    {
+                        <span class="p-badge-ok"><i class="bi bi-patch-check-fill"></i>E-posta doğrulandı</span>
+                    }
+                    else
+                    {
+                        <span class="p-badge-warn"><i class="bi bi-exclamation-circle-fill"></i>E-posta doğrulanmadı</span>
+                    }
+                </div>
+
+                <ul class="p-info-list mb-3">
+                    <li><span class="k">Kullanıcı Adı</span><span class="v">@(Model?.UserName ?? "-")</span></li>
+                    <li><span class="k">Hesap Türü</span><span class="v">Kurumsal</span></li>
+                    <li><span class="k">Hesap Durumu</span><span class="v text-success">Aktif</span></li>
+                </ul>
+
+                <form method="post" asp-action="UpdateProfileImage" enctype="multipart/form-data" class="text-start pt-3 border-top" id="imageForm">
+                    @Html.AntiForgeryToken()
+                    <div class="p-section-title border-0 pb-1 mb-2">
+                        <i class="bi bi-camera"></i>
+                        <span>Profil Fotoğrafımı Değiştir</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="imageFile" class="p-label d-block">Fotoğraf Seç</label>
+                        <input type="file" id="imageFile" name="imageFile" accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm p-input" />
+                        <div class="p-hint" id="imageHint">PNG, JPG veya WEBP · en fazla 2 MB</div>
+                    </div>
+
+                    <button type="submit" id="btnUpload" class="btn btn-postane w-100" disabled>
+                        <i class="bi bi-upload me-1"></i>Fotoğrafı Yükle
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ORTA: Formlar -->
+        <div class="col-xl-6 col-lg-8 d-flex flex-column gap-4">
+
+            <!-- Kişisel Bilgiler -->
+            <div class="p-card">
+                <div class="p-section-title">
+                    <i class="bi bi-person-vcard"></i>
+                    <span>Kişisel Bilgiler</span>
+                </div>
+
+                <form method="post" asp-action="UpdateProfile" class="js-once">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Name" class="p-label">Ad<span class="req">*</span></label>
+                            <input asp-for="Name" class="form-control p-input" placeholder="Adınız" autocomplete="given-name" required maxlength="50" />
+                            <span asp-validation-for="Name" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Surname" class="p-label">Soyad<span class="req">*</span></label>
+                            <input asp-for="Surname" class="form-control p-input" placeholder="Soyadınız" autocomplete="family-name" required maxlength="50" />
+                            <span asp-validation-for="Surname" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Email" class="p-label">E-posta Adresi <i class="bi bi-lock-fill text-muted ms-1" style="font-size:.7rem"></i></label>
+                            <input asp-for="Email" type="email" readonly class="form-control p-input" />
+                            <div class="p-hint">Kurumsal e-posta adresi güvenlik nedeniyle değiştirilemez. Değişiklik için sistem yöneticinize başvurun.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="submit" class="btn btn-postane">
+                            <i class="bi bi-check2-circle me-1"></i>Bilgileri Güncelle
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Şifre Değiştir -->
+            <div class="p-card">
+                <div class="p-section-title">
+                    <i class="bi bi-shield-lock"></i>
+                    <span>Şifre Değiştir</span>
+                </div>
+
+                @if (ViewBag.Eror != null)
+                {
+                    <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>@ViewBag.Eror
+                    </div>
+                }
+
+                <form method="post" asp-action="ChangePassword" id="passForm" class="js-once" novalidate>
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="currentPassword" class="p-label">Mevcut Şifre<span class="req">*</span></label>
+                            <div class="p-pass-group">
+                                <input type="password" id="currentPassword" name="currentPassword" required autocomplete="current-password" class="form-control p-input" placeholder="Mevcut şifreniz" />
+                                <button type="button" class="p-pass-toggle" data-target="currentPassword" aria-label="Şifreyi göster/gizle"><i class="bi bi-eye"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="newPassword" class="p-label">Yeni Şifre<span class="req">*</span></label>
+                            <div class="p-pass-group">
+                                <input type="password" id="newPassword" name="newPassword" required minlength="8" autocomplete="new-password" class="form-control p-input" placeholder="Yeni şifreniz" />
+                                <button type="button" class="p-pass-toggle" data-target="newPassword" aria-label="Şifreyi göster/gizle"><i class="bi bi-eye"></i></button>
+                            </div>
+                            <div class="p-strength"><span id="strengthBar"></span></div>
+                            <div class="p-strength-text" id="strengthText">Şifre gücü: -</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="confirmPassword" class="p-label">Yeni Şifre (Tekrar)<span class="req">*</span></label>
+                            <div class="p-pass-group">
+                                <input type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password" class="form-control p-input" placeholder="Yeni şifrenizi tekrar girin" />
+                                <button type="button" class="p-pass-toggle" data-target="confirmPassword" aria-label="Şifreyi göster/gizle"><i class="bi bi-eye"></i></button>
+                            </div>
+                            <div class="p-hint" id="matchText">&nbsp;</div>
+                        </div>
+
+                        <div class="col-12">
+                            <ul class="p-rules" id="rules">
+                                <li data-rule="len"><i class="bi bi-circle"></i>En az 8 karakter</li>
+                                <li data-rule="upper"><i class="bi bi-circle"></i>En az bir büyük harf</li>
+                                <li data-rule="lower"><i class="bi bi-circle"></i>En az bir küçük harf</li>
+                                <li data-rule="digit"><i class="bi bi-circle"></i>En az bir rakam</li>
+                                <li data-rule="special"><i class="bi bi-circle"></i>En az bir özel karakter (!, @@, #, ...)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="submit" id="btnPass" class="btn btn-postane">
+                            <i class="bi bi-key me-1"></i>Şifreyi Güncelle
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- SAĞ: Bilgi kartları -->
+        <div class="col-xl-3 col-lg-12 d-flex flex-column gap-4">
+
+            <!-- Profil Tamamlanma -->
+            <div class="p-card">
+                <div class="p-section-title">
+                    <i class="bi bi-clipboard2-check"></i>
+                    <span>Profil Durumu</span>
+                </div>
+
+                <div class="d-flex justify-content-between small mb-2">
+                    <span class="text-muted">Tamamlanma oranı</span>
+                    <strong class="text-dark">%@percent</strong>
+                </div>
+                <div class="p-progress"><span style="width:@(percent)%"></span></div>
+
+                <ul class="p-check">
+                    <li class="@(hasName ? "done" : "todo")">
+                        <i class="bi @(hasName ? "bi-check-circle-fill" : "bi-circle")"></i>Ad ve soyad girildi
+                    </li>
+                    <li class="@(hasPhoto ? "done" : "todo")">
+                        <i class="bi @(hasPhoto ? "bi-check-circle-fill" : "bi-circle")"></i>Profil fotoğrafı eklendi
+                        @if (!hasPhoto)
+                        {
+                            <span class="tag">Eksik</span>
+                        }
+                    </li>
+                    <li class="@(emailOk ? "done" : "todo")">
+                        <i class="bi @(emailOk ? "bi-check-circle-fill" : "bi-circle")"></i>E-posta adresi doğrulandı
+                        @if (!emailOk)
+                        {
+                            <span class="tag">Eksik</span>
+                        }
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Güvenlik İpuçları -->
+            <div class="p-card">
+                <div class="p-section-title">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Güvenlik İpuçları</span>
+                </div>
+
+                <div class="p-tip">
+                    <span class="ico"><i class="bi bi-key"></i></span>
+                    <div><strong>Güçlü bir şifre seçin</strong>Kişisel bilgilerinizden oluşmayan, uzun ve benzersiz bir şifre kullanın.</div>
+                </div>
+                <div class="p-tip">
+                    <span class="ico"><i class="bi bi-arrow-repeat"></i></span>
+                    <div><strong>Düzenli değiştirin</strong>Şifrenizi 3-6 ayda bir yenilemeniz önerilir.</div>
+                </div>
+                <div class="p-tip">
+                    <span class="ico"><i class="bi bi-envelope-exclamation"></i></span>
+                    <div><strong>Oltalamaya dikkat edin</strong>Şifrenizi isteyen e-postalara yanıt vermeyin; kurumunuz sizden şifrenizi asla istemez.</div>
+                </div>
+            </div>
+
+            <!-- Gizlilik / KVKK -->
+            <div class="p-note">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                    <strong class="text-dark">Gizlilik:</strong>
+                    Kişisel verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında işlenmekte ve korunmaktadır.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</main>
+
+<script>
+    (function () {
+        // Şifre göster / gizle
+        document.querySelectorAll('.p-pass-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = document.getElementById(btn.dataset.target);
+                var icon = btn.querySelector('i');
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+        });
+
+        // Şifre gücü + kurallar + eşleşme
+        var np = document.getElementById('newPassword');
+        var cp = document.getElementById('confirmPassword');
+        var bar = document.getElementById('strengthBar');
+        var txt = document.getElementById('strengthText');
+        var match = document.getElementById('matchText');
+
+        function checkRules(v) {
+            return {
+                len: v.length >= 8,
+                upper: /[A-ZÇĞİÖŞÜ]/.test(v),
+                lower: /[a-zçğıöşü]/.test(v),
+                digit: /\d/.test(v),
+                special: /[^A-Za-z0-9çğıöşüÇĞİÖŞÜ]/.test(v)
+            };
+        }
+
+        function updateStrength() {
+            var r = checkRules(np.value);
+            var score = 0;
+            document.querySelectorAll('#rules li').forEach(function (li) {
+                var ok = r[li.dataset.rule];
+                li.classList.toggle('ok', ok);
+                li.querySelector('i').className = ok ? 'bi bi-check-circle-fill' : 'bi bi-circle';
+                if (ok) score++;
+            });
+            var levels = [
+                { w: '0%', c: '#e2e8f0', t: '-' },
+                { w: '20%', c: '#dc2626', t: 'Çok zayıf' },
+                { w: '40%', c: '#f97316', t: 'Zayıf' },
+                { w: '60%', c: '#eab308', t: 'Orta' },
+                { w: '80%', c: '#84cc16', t: 'İyi' },
+                { w: '100%', c: '#4D7A5B', t: 'Güçlü' }
+            ];
+            if (!np.value) score = 0;
+            bar.style.width = levels[score].w;
+            bar.style.backgroundColor = levels[score].c;
+            txt.textContent = 'Şifre gücü: ' + levels[score].t;
+            updateMatch();
+        }
+
+        function updateMatch() {
+            if (!cp.value) { match.innerHTML = '&nbsp;'; match.style.color = ''; return; }
+            var same = np.value === cp.value;
+            match.textContent = same ? 'Şifreler eşleşiyor.' : 'Şifreler eşleşmiyor.';
+            match.style.color = same ? '#375c43' : '#dc2626';
+        }
+
+        np.addEventListener('input', updateStrength);
+        cp.addEventListener('input', updateMatch);
+
+        document.getElementById('passForm').addEventListener('submit', function (e) {
+            var r = checkRules(np.value);
+            var allOk = Object.keys(r).every(function (k) { return r[k]; });
+            if (!allOk || np.value !== cp.value) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                match.textContent = !allOk ? 'Şifre kurallarının tamamını karşılamalıdır.' : 'Şifreler eşleşmiyor.';
+                match.style.color = '#dc2626';
+                (allOk ? cp : np).focus();
+            }
+        });
+
+        // Fotoğraf: önizleme + boyut / tür kontrolü
+        var file = document.getElementById('imageFile');
+        var btnUpload = document.getElementById('btnUpload');
+        var hint = document.getElementById('imageHint');
+        var preview = document.getElementById('avatarPreview');
+        var fallback = document.getElementById('avatarFallback');
+        var allowed = ['image/png', 'image/jpeg', 'image/webp'];
+        var maxBytes = 2 * 1024 * 1024;
+
+        file.addEventListener('change', function () {
+            var f = file.files[0];
+            btnUpload.disabled = true;
+            hint.style.color = '';
+            if (!f) { hint.textContent = 'PNG, JPG veya WEBP · en fazla 2 MB'; return; }
+            if (allowed.indexOf(f.type) === -1) {
+                hint.textContent = 'Yalnızca PNG, JPG veya WEBP yükleyebilirsiniz.';
+                hint.style.color = '#dc2626'; file.value = ''; return;
+            }
+            if (f.size > maxBytes) {
+                hint.textContent = 'Dosya boyutu 2 MB sınırını aşıyor.';
+                hint.style.color = '#dc2626'; file.value = ''; return;
+            }
+            hint.textContent = f.name + ' (' + (f.size / 1024).toFixed(0) + ' KB)';
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                preview.src = ev.target.result;
+                preview.classList.remove('d-none');
+                if (fallback) fallback.classList.add('d-none');
+            };
+            reader.readAsDataURL(f);
+            btnUpload.disabled = false;
+        });
+
+        // Çift tıklamayı engelle + yükleniyor durumu
+        document.querySelectorAll('form.js-once, #imageForm').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                var b = form.querySelector('button[type=submit]');
+                if (!b || b.disabled === true && b.dataset.busy) return;
+                setTimeout(function () {
+                    b.dataset.busy = '1';
+                    b.disabled = true;
+                    b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>İşleniyor...';
+                }, 0);
+            });
+        });
+    })();
+</script>

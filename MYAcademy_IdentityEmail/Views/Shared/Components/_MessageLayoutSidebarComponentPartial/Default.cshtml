@@ -1,18 +1,62 @@
-﻿<!-- =====================================================
-         _Sidebar.cshtml
-         ===================================================== -->
+﻿@using System.Globalization
+@*
+    _Sidebar.cshtml
+    Kenar çubuğu. Sayaçlar ViewBag'den gelir; gelmezse 0 gösterilir.
+*@
 @{
+    var tr = new CultureInfo("tr-TR");
+
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-    var starredCount = ViewBag.TaskCount ?? 0;
-    var draftCount = ViewBag.DraftCount ?? 0;
+    var currentCategory = Context.Request.Query["category"].ToString();
+    bool hasCategory = !string.IsNullOrEmpty(currentCategory);
+
+    // Sayaçlar: dashboard'daki isimlerle (Unread, Starred, Draft) ve eski isimlerle (TaskCount, DraftCount) uyumlu
+    int unreadCount = ViewBag.UnreadCount ?? ViewBag.Unread ?? 0;
+    int starredCount = ViewBag.StarredCount ?? ViewBag.Starred ?? ViewBag.TaskCount ?? 0;
+    int draftCount = ViewBag.DraftCount ?? ViewBag.Draft ?? 0;
+
+    // Depolama: controller ViewBag.StorageUsedGb / StorageTotalGb gönderirse gerçek değer görünür.
+    // Göndermezse örnek değerler (2,4 / 10 GB) kullanılır.
+    double storageUsed = ViewBag.StorageUsedGb ?? 2.4;
+    double storageTotal = ViewBag.StorageTotalGb ?? 10.0;
+    if (storageTotal <= 0) { storageTotal = 1; }
+    int storagePct = Math.Clamp((int)Math.Round(storageUsed / storageTotal * 100), 0, 100);
+
+    bool IsCurrent(string controller, params string[] actions) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        && actions.Any(a => string.Equals(currentAction, a, StringComparison.OrdinalIgnoreCase));
+
+    // Count = -1 ise rozet gösterilmez
+    var mainMenu = new (string Label, string Icon, string Controller, string Action, string[] Active, string CountId, int Count)[]
+    {
+        ("Dashboard",          "bi-grid",               "Dashboard", "Index",       new[] { "Index" },                null,                  -1),
+        ("Gelen Kutusu",       "bi-inbox",              "Message", "InBox",         new[] { "InBox" },                "sidebarUnreadCount",  unreadCount),
+        ("Gönderilenler",      "bi-send",               "Message", "SendBox",       new[] { "SendBox" },              null,                  -1),
+        ("Taslaklar",          "bi-file-earmark-text",  "Message", "Taslak",        new[] { "Taslak", "UpdateDraft" }, "sidebarDraftCount",   draftCount),
+        ("Yıldızlı Mesajlar",  "bi-star",               "Message", "YıldızList",    new[] { "YıldızList" },           "sidebarStarredCount", starredCount),
+        ("Çöp Kutusu",         "bi-trash3",             "Message", "TrashBox",      new[] { "TrashBox" },             null,                  -1)
+    };
+
+    var accountMenu = new (string Label, string Icon, string Controller, string Action)[]
+    {
+        ("Profilim", "bi-person", "Profile", "Index"),
+        ("Ayarlar",  "bi-gear",   "Profile", "Settings")
+    };
+
+    var tags = new (string Name, string Css)[]
+    {
+        ("İş",       "tag-work"),
+        ("Kişisel",  "tag-personal"),
+        ("Önemli",   "tag-important")
+    };
 }
 
-<aside class="app-sidebar" id="appSidebar">
+<aside class="app-sidebar" id="appSidebar" aria-label="Kenar çubuğu">
 
     <div class="sidebar-brand">
         <!-- Logo: zarf + bildirim noktası -->
-        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
             <rect width="32" height="32" rx="8" fill="#4D7A5B" />
             <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
             <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -25,76 +69,76 @@
     </div>
 
     <div class="sidebar-compose">
-        <a href="/Message/CreateMessage/" class="btn-compose">
-            <i class="bi bi-pencil-square"></i>
+        <a asp-controller="Message" asp-action="CreateMessage" class="btn-compose">
+            <i class="bi bi-pencil-square" aria-hidden="true"></i>
             Yeni Mesaj
         </a>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Ana gezinme">
         <div class="sidebar-heading">Ana Menü</div>
         <ul class="sidebar-menu">
-            <li><a href="/Message/InBox" class="sidebar-link"><i class="bi bi-grid"></i>Dashboard</a></li>
-            <li>
-                <a href="/Message/InBox" class="sidebar-link @(currentController == "Message" && currentAction == "InBox" ? "active" : "")">
-                    <i class="bi bi-inbox"></i>Gelen Kutusu
-                    <span class="sidebar-count" id="sidebarUnreadCount">4</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Message/SendBox" class="sidebar-link @(currentController == "Message" && currentAction == "SendBox" ? "active" : "")">
-                    <i class="bi bi-send"></i>Gönderilenler
-                </a>
-            </li>
-            <li>
-                <a href="/Message/Taslak" class="sidebar-link @(currentController == "Message" && (currentAction == "Taslak" || currentAction == "UpdateDraft") ? "active" : "")">
-                    <i class="bi bi-file-earmark-text"></i>Taslaklar
-                    <span class="sidebar-count" id="sidebarDraftCount">@draftCount</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Message/YıldızList" class="sidebar-link @(currentController == "Message" && currentAction == "YıldızList" ? "active" : "")">
-                    <i class="bi bi-star"></i>Yıldızlı Mesajlar
-                    <span class="sidebar-count" id="sidebarStarredCount">@starredCount</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Message/TrashBox" class="sidebar-link @(currentController == "Message" && currentAction == "TrashBox" ? "active" : "")">
-                    <i class="bi bi-trash3"></i>Çöp Kutusu
-                </a>
-            </li>
+            @foreach (var item in mainMenu)
+            {
+                // Etiket filtresi açıkken "Gelen Kutusu" değil, ilgili etiket aktif görünür
+                bool active = IsCurrent(item.Controller, item.Active) && !(item.Action == "InBox" && hasCategory);
+                <li>
+                    <a asp-controller="@item.Controller" asp-action="@item.Action"
+                       class="sidebar-link @(active ? "active" : "")"
+                       aria-current="@(active ? "page" : null)">
+                        <i class="bi @item.Icon" aria-hidden="true"></i>@item.Label
+                        @if (item.CountId != null)
+                        {
+                            <span class="sidebar-count" id="@item.CountId">@item.Count</span>
+                        }
+                    </a>
+                </li>
+            }
         </ul>
 
         <div class="sidebar-heading">Hesap</div>
         <ul class="sidebar-menu">
-            <li>
-                <a href="/Profile/Index" class="sidebar-link @(currentController == "Profile" && currentAction == "Index" ? "active" : "")">
-                    <i class="bi bi-person"></i>Profilim
-                </a>
-            </li>
-            <li>
-                <a href="/Profile/Settings" class="sidebar-link @(currentController == "Profile" && currentAction == "Settings" ? "active" : "")">
-                    <i class="bi bi-gear"></i>Ayarlar
-                </a>
-            </li>
+            @foreach (var item in accountMenu)
+            {
+                bool active = IsCurrent(item.Controller, item.Action);
+                <li>
+                    <a asp-controller="@item.Controller" asp-action="@item.Action"
+                       class="sidebar-link @(active ? "active" : "")"
+                       aria-current="@(active ? "page" : null)">
+                        <i class="bi @item.Icon" aria-hidden="true"></i>@item.Label
+                    </a>
+                </li>
+            }
         </ul>
 
         <div class="sidebar-heading">Etiketler</div>
         <ul class="sidebar-menu">
-            <li><a href="/Message/InBox?category=İş" class="sidebar-link"><i class="bi bi-tag-fill tag-work"></i>İş</a></li>
-            <li><a href="/Message/InBox?category=Kişisel" class="sidebar-link"><i class="bi bi-tag-fill tag-personal"></i>Kişisel</a></li>
-            <li><a href="/Message/InBox?category=Önemli" class="sidebar-link"><i class="bi bi-tag-fill tag-important"></i>Önemli</a></li>
+            @foreach (var tag in tags)
+            {
+                bool active = IsCurrent("Message", "InBox")
+                              && string.Equals(currentCategory, tag.Name, StringComparison.OrdinalIgnoreCase);
+                <li>
+                    <a asp-controller="Message" asp-action="InBox" asp-route-category="@tag.Name"
+                       class="sidebar-link @(active ? "active" : "")"
+                       aria-current="@(active ? "page" : null)">
+                        <i class="bi bi-tag-fill @tag.Css" aria-hidden="true"></i>@tag.Name
+                    </a>
+                </li>
+            }
         </ul>
     </nav>
 
     <div class="sidebar-storage">
         <div class="storage-title">
-            <span><i class="bi bi-hdd me-1"></i> Depolama</span>
-            <span>%24</span>
+            <span><i class="bi bi-hdd me-1" aria-hidden="true"></i> Depolama</span>
+            <span>%@storagePct</span>
         </div>
-        <div class="storage-bar"><span style="width: 24%;"></span></div>
-        <div class="storage-text">2,4 GB / 10 GB kullanıldı</div>
+        <div class="storage-bar" role="progressbar" aria-valuenow="@storagePct" aria-valuemin="0" aria-valuemax="100"
+             aria-label="Kullanılan depolama alanı">
+            <span style="width: @(storagePct)%;"></span>
+        </div>
+        <div class="storage-text">@storageUsed.ToString("0.#", tr) GB / @storageTotal.ToString("0.#", tr) GB kullanıldı</div>
     </div>
 </aside>
 
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>

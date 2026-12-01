@@ -4,7 +4,7 @@
 
 <!DOCTYPE html>
 <html lang="tr">
-@await Component.InvokeAsync("_MessageLayoutStyleComponentPartial");
+@await Component.InvokeAsync("_MessageLayoutStyleComponentPartial")
 <body>
 
     @await Component.InvokeAsync("_MessageLayoutSidebarComponentPartial")
@@ -15,15 +15,13 @@
          ===================================================== -->
     <div class="app-main">
 
-        @await Component.InvokeAsync("_MessageLayoutNavbarComponentPartial");
+        @await Component.InvokeAsync("_MessageLayoutNavbarComponentPartial")
 
         @RenderBody()
     </div>
 
 
     
-    @await Component.InvokeAsync("_MessageLayoutScriptsComponentPartial");
+    @await Component.InvokeAsync("_MessageLayoutScriptsComponentPartial")
 </body>
 </html>
-
-

@@ -120,7 +120,7 @@ namespace MYAcademy_IdentityEmail.Controllers
 
             _context.Messages.Add(m);
             _context.SaveChanges();
-            TempData["SuccessMessage"] = "Mesaj başarıyla gönderildi.";
+          
             return RedirectToAction("SendBox");
         }
 

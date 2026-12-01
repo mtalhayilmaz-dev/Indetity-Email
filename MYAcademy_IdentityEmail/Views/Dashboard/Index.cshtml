@@ -1,0 +1,1168 @@
+﻿@using System.Text.Json
+@using System.Globalization
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var tr = new CultureInfo("tr-TR");
+    var inv = CultureInfo.InvariantCulture;
+    var today = DateTime.Today;
+
+    // ===============================================================
+    // 1) Sayaçlar
+    // ===============================================================
+    int inbox = ViewBag.Inbox ?? 0;
+    int sendbox = ViewBag.Sendbox ?? 0;
+    int unread = ViewBag.Unread ?? 0;
+    int starred = ViewBag.Starred ?? 0;
+    int draft = ViewBag.Draft ?? 0;
+    int deleted = ViewBag.Deleted ?? 0;
+
+    int readRate = inbox > 0 ? Math.Clamp((int)Math.Round((inbox - unread) * 100.0 / inbox), 0, 100) : 0;
+
+    // ===============================================================
+    // 2) Yardımcılar
+    // ===============================================================
+    Dictionary<DateTime, int> ToDaily(IEnumerable<dynamic> src) =>
+        src.Select(m => new { Date = ((DateTime)m.Date).Date, Count = (int)m.Count })
+           .GroupBy(x => x.Date)
+           .ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
+
+    string Initials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) { return "?"; }
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 1
+            ? parts[0].Substring(0, 1).ToUpper(tr)
+            : (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper(tr);
+    }
+
+    int Tone(string name) => string.IsNullOrEmpty(name) ? 0 : name.Sum(ch => (int)ch) % 4;
+
+    // ===============================================================
+    // 3) Haftalık grafik (ViewBag.Messages, opsiyonel ViewBag.SentMessages)
+    // ===============================================================
+    var incomingSrc = ViewBag.Messages as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var incomingByDate = ToDaily(incomingSrc);
+
+    var sentByDate = new Dictionary<DateTime, int>();
+    try
+    {
+        var sentSrc = ViewBag.SentMessages as IEnumerable<dynamic>;
+        if (sentSrc != null) { sentByDate = ToDaily(sentSrc); }
+    }
+    catch { }
+
+    var last7Days = Enumerable.Range(0, 7).Select(i => today.AddDays(-6 + i)).ToList();
+    var chartLabels = last7Days.Select(d => d.ToString("dd MMM", tr)).ToList();
+    var chartValues = last7Days.Select(d => incomingByDate.TryGetValue(d, out var iv) ? iv : 0).ToList();
+    var sentValues = last7Days.Select(d => sentByDate.TryGetValue(d, out var sv) ? sv : 0).ToList();
+
+    int weekTotal = chartValues.Sum();
+    int sentTotal = sentValues.Sum();
+    bool hasSent = sentTotal > 0;
+    bool hasChart = weekTotal > 0 || hasSent;
+
+    int todayIncoming = chartValues[6];
+    int todaySent = sentValues[6];
+
+    double dailyAvg = chartValues.Average();
+    int peakValue = chartValues.Max();
+    string peakLabel = weekTotal > 0 ? last7Days[chartValues.IndexOf(peakValue)].ToString("dddd", tr) : "—";
+
+    int prevTotal = Enumerable.Range(7, 7)
+        .Sum(i => incomingByDate.TryGetValue(today.AddDays(-i), out var pv) ? pv : 0);
+    string weekDeltaText = null;
+    if (prevTotal > 0)
+    {
+        int delta = (int)Math.Round((weekTotal - prevTotal) * 100.0 / prevTotal);
+        weekDeltaText = (delta > 0 ? "+" : "") + delta + "%";
+    }
+
+    // ===============================================================
+    // 4) Karşılama bandı
+    // ===============================================================
+    int hour = DateTime.Now.Hour;
+    string greeting = hour < 6 ? "İyi geceler" : hour < 12 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+    string userName = ViewBag.UserName ?? ViewBag.FullName ?? "";
+    string greetingTitle = string.IsNullOrWhiteSpace(userName) ? greeting : greeting + ", " + userName;
+    string todayText = today.ToString("d MMMM yyyy, dddd", tr);
+
+    // ===============================================================
+    // 5) Stat kartları
+    // ===============================================================
+    var cards = new (string Label, int Value, string Icon, string Action, bool Attention, string Caption)[]
+    {
+        ("Gelen Kutusu",  inbox,   "bi-inbox",                "InBox",      false,
+            todayIncoming > 0 ? "Bugün " + todayIncoming + " yeni mesaj" : "Bugün yeni mesaj yok"),
+        ("Okunmamış",     unread,  "bi-envelope-exclamation", "InBox",      unread > 0,
+            inbox > 0 ? "Okunma oranı %" + readRate : null),
+        ("Gönderilenler", sendbox, "bi-send",                 "SendBox",    false,
+            hasSent ? "Bugün " + todaySent + " gönderildi" : null),
+        ("Yıldızlı",      starred, "bi-star",                 "StarredBox", false, null),
+        ("Taslaklar",     draft,   "bi-file-earmark-text",    "DraftBox",   false, null),
+        ("Silinenler",    deleted, "bi-trash3",               "TrashBox",   false, null)
+    };
+
+    // ===============================================================
+    // 6) Kategori dağılımı (opsiyonel): ViewBag.CategoryCounts -> Name (string), Count (int)
+    // ===============================================================
+    var categories = new List<(string Name, int Count)>();
+    try
+    {
+        var catSrc = ViewBag.CategoryCounts as IEnumerable<dynamic>;
+        if (catSrc != null)
+        {
+            foreach (var row in catSrc)
+            {
+                int n = (int)row.Count;
+                if (n > 0) { categories.Add(((string)row.Name, n)); }
+            }
+        }
+    }
+    catch { }
+
+    var palette = new[] { "#4D7A5B", "#D9A441", "#C0583F", "#5B7FA6", "#8A6BA8" };
+    int categoryTotal = categories.Sum(x => x.Count);
+    bool hasCategories = categoryTotal > 0;
+    string donutGradient = "";
+    if (hasCategories)
+    {
+        var stops = new List<string>();
+        double acc = 0;
+        for (int i = 0; i < categories.Count; i++)
+        {
+            double from = acc;
+            acc += categories[i].Count * 100.0 / categoryTotal;
+            stops.Add(palette[i % palette.Length] + " " + from.ToString("0.##", inv) + "% " + acc.ToString("0.##", inv) + "%");
+        }
+        donutGradient = "conic-gradient(" + string.Join(", ", stops) + ")";
+    }
+
+    // ===============================================================
+    // 7) Mesaj yoğunluğu (opsiyonel): ViewBag.ActivityDays -> Date, Count (son ~6 ay)
+    // ===============================================================
+    const int heatWeeks = 26;
+    var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+    var heatStart = weekStart.AddDays(-7 * (heatWeeks - 1));
+
+    var activityByDate = new Dictionary<DateTime, int>();
+    try
+    {
+        var actSrc = ViewBag.ActivityDays as IEnumerable<dynamic>;
+        if (actSrc != null) { activityByDate = ToDaily(actSrc); }
+    }
+    catch { }
+
+    var heatDays = activityByDate.Where(kv => kv.Key >= heatStart && kv.Key <= today).ToList();
+    int heatTotal = heatDays.Sum(kv => kv.Value);
+    bool hasHeatmap = heatTotal > 0;
+    int heatMax = hasHeatmap ? heatDays.Max(kv => kv.Value) : 0;
+    int heatActive = heatDays.Count(kv => kv.Value > 0);
+    var heatPeak = hasHeatmap ? heatDays.OrderByDescending(kv => kv.Value).First().Key : today;
+    double heatAvg = (double)heatTotal / ((today - heatStart).Days + 1);
+    int Level(int n) => n <= 0 || heatMax <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling(n * 4.0 / heatMax));
+    var dayNames = new[] { "Pzt", "", "Çar", "", "Cum", "", "" };
+    string heatAria = "Son 6 ayda toplam " + heatTotal + " mesaj, " + heatActive + " gün aktivite. En yoğun gün " + heatPeak.ToString("d MMMM", tr) + ".";
+
+    // ===============================================================
+    // 8) Son gelen mesajlar (opsiyonel): ViewBag.RecentMessages -> Sender, Subject, Date, IsRead
+    // ===============================================================
+    var recent = new List<(string Sender, string Subject, DateTime Date, bool IsRead)>();
+    try
+    {
+        var recentSrc = ViewBag.RecentMessages as IEnumerable<dynamic>;
+        if (recentSrc != null)
+        {
+            foreach (var m in recentSrc.Take(5))
+            {
+                recent.Add(((string)m.Sender, (string)m.Subject, (DateTime)m.Date, (bool)m.IsRead));
+            }
+        }
+    }
+    catch { }
+    bool hasRecent = recent.Count > 0;
+
+    // ===============================================================
+    // 9) En sık iletişim (opsiyonel): ViewBag.TopContacts -> Name, Email, Count
+    // ===============================================================
+    var contacts = new List<(string Name, string Email, int Count)>();
+    try
+    {
+        var contactSrc = ViewBag.TopContacts as IEnumerable<dynamic>;
+        if (contactSrc != null)
+        {
+            foreach (var p in contactSrc.Take(5))
+            {
+                contacts.Add(((string)p.Name, (string)p.Email, (int)p.Count));
+            }
+        }
+    }
+    catch { }
+    bool hasContacts = contacts.Count > 0;
+    int contactMax = hasContacts ? contacts.Max(x => x.Count) : 1;
+
+    string recentCol = hasContacts ? "col-12 col-xl-5" : "col-12 col-xl-9";
+}
+
+<style>
+    .inbox-container {
+        --brand: #4D7A5B;
+        --brand-soft: rgba(77, 122, 91, .1);
+        --warm-soft: rgba(240, 201, 174, .35);
+        --warn: #B7791F;
+        --warn-soft: rgba(183, 121, 31, .12);
+        --card-bg: var(--bs-body-bg, #fff);
+        --line: var(--bs-border-color-translucent, rgba(0, 0, 0, .07));
+        --muted: var(--bs-secondary-color, #6c757d);
+    }
+
+    .panel,
+    .stat-card {
+        background: var(--card-bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+    }
+
+    .panel {
+        padding: 1.25rem;
+    }
+
+    .panel-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .panel-sub {
+        font-size: .8rem;
+        color: var(--muted);
+        margin: .15rem 0 0;
+    }
+
+    .muted {
+        color: var(--muted);
+    }
+
+    .welcome {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        padding: 1.5rem 1.75rem;
+        background: var(--brand-soft);
+        border: 1px solid rgba(77, 122, 91, .18);
+        border-radius: 14px;
+    }
+
+    .welcome-date {
+        font-size: .8rem;
+        color: var(--muted);
+        margin-bottom: .35rem;
+    }
+
+    .welcome h1 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 0 .25rem;
+    }
+
+    .welcome p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+        font-size: .9rem;
+    }
+
+    .welcome-art {
+        flex-shrink: 0;
+        width: 150px;
+        height: auto;
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        padding: .25rem .65rem;
+        font-size: .78rem;
+        border-radius: 999px;
+        background: var(--card-bg);
+        border: 1px solid var(--line);
+        text-decoration: none;
+        color: inherit;
+    }
+
+        .chip.is-attention {
+            background: var(--warn-soft);
+            border-color: transparent;
+            color: var(--warn);
+        }
+
+    .stat-card {
+        padding: 1rem 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        height: 100%;
+        color: inherit;
+        text-decoration: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+        .stat-card:hover {
+            border-color: rgba(77, 122, 91, .45);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+            color: inherit;
+        }
+
+        .stat-card:focus-visible {
+            outline: 2px solid var(--brand);
+            outline-offset: 2px;
+        }
+
+        .stat-card.is-attention {
+            border-left: 3px solid var(--warn);
+        }
+
+    .stat-label {
+        font-size: .8rem;
+        color: var(--muted);
+        margin-bottom: .2rem;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stat-caption {
+        font-size: .74rem;
+        color: var(--muted);
+        margin-top: .25rem;
+    }
+
+    .stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 1.1rem;
+        background: var(--brand-soft);
+        color: var(--brand);
+        flex-shrink: 0;
+    }
+
+    .is-attention .stat-icon {
+        background: var(--warn-soft);
+        color: var(--warn);
+    }
+
+    .week-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 1rem;
+        padding: 1rem 0;
+        margin: 0 0 1rem;
+        border-bottom: 1px solid var(--line);
+    }
+
+        .week-summary dt {
+            font-size: .78rem;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .week-summary dd {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .chart-empty {
+        height: 290px;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        color: var(--muted);
+    }
+
+        .chart-empty i {
+            font-size: 1.6rem;
+            color: var(--brand);
+        }
+
+    .donut-wrap {
+        display: flex;
+        justify-content: center;
+        margin: 1rem 0 1.25rem;
+    }
+
+    .donut {
+        position: relative;
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+    }
+
+        .donut::after {
+            content: "";
+            position: absolute;
+            inset: 24px;
+            border-radius: 50%;
+            background: var(--card-bg);
+        }
+
+    .donut-center {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-content: center;
+        text-align: center;
+    }
+
+        .donut-center strong {
+            font-size: 1.6rem;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .donut-center span {
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+    .legend {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+        .legend a {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            padding: .35rem 0;
+            font-size: .85rem;
+            color: inherit;
+            text-decoration: none;
+        }
+
+            .legend a:hover .legend-name {
+                text-decoration: underline;
+            }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .legend-name {
+        flex: 1;
+    }
+
+    .legend-count {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .legend-pct {
+        width: 3.2rem;
+        text-align: right;
+        color: var(--muted);
+        font-size: .78rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .heat-scroll {
+        overflow-x: auto;
+        padding-bottom: .5rem;
+    }
+
+    .heat-wrap {
+        --cell: 18px;
+        --gap: 4px;
+        display: flex;
+        gap: .6rem;
+        width: max-content;
+    }
+
+    .heat-days {
+        display: grid;
+        grid-template-rows: repeat(7, var(--cell));
+        gap: var(--gap);
+        margin-top: calc(var(--cell) + var(--gap));
+        font-size: .68rem;
+        color: var(--muted);
+        line-height: var(--cell);
+    }
+
+    .heat-months {
+        display: grid;
+        grid-template-columns: repeat( @heatWeeks, var(--cell));
+        gap: var(--gap);
+        height: var(--cell);
+        font-size: .68rem;
+        color: var(--muted);
+        line-height: var(--cell);
+    }
+
+        .heat-months span {
+            white-space: nowrap;
+            overflow: visible;
+        }
+
+    .heat-grid {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(7, var(--cell));
+        grid-template-columns: repeat( @heatWeeks, var(--cell));
+        gap: var(--gap);
+        margin-top: var(--gap);
+    }
+
+    .heat-cell {
+        width: var(--cell);
+        height: var(--cell);
+        border-radius: 4px;
+        background: rgba(77, 122, 91, .08);
+    }
+
+        .heat-cell.lv1 {
+            background: rgba(77, 122, 91, .3);
+        }
+
+        .heat-cell.lv2 {
+            background: rgba(77, 122, 91, .5);
+        }
+
+        .heat-cell.lv3 {
+            background: rgba(77, 122, 91, .75);
+        }
+
+        .heat-cell.lv4 {
+            background: rgba(77, 122, 91, 1);
+        }
+
+        .heat-cell.heat-empty {
+            background: transparent;
+        }
+
+    .heat-legend {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+        font-size: .72rem;
+        color: var(--muted);
+    }
+
+        .heat-legend .heat-cell {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+    .heat-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        margin: 1rem 0 0;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+    }
+
+        .heat-stats div {
+            min-width: 90px;
+        }
+
+        .heat-stats dt {
+            font-size: .75rem;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .heat-stats dd {
+            margin: 0;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+    .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: .75rem;
+        margin-top: 1rem;
+    }
+
+    .tile {
+        display: block;
+        padding: .9rem;
+        border-radius: 10px;
+        text-decoration: none;
+        color: inherit;
+        background: var(--brand-soft);
+        transition: box-shadow .15s ease;
+    }
+
+        .tile:nth-child(even) {
+            background: var(--warm-soft);
+        }
+
+        .tile:hover {
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
+            color: inherit;
+        }
+
+        .tile:focus-visible {
+            outline: 2px solid var(--brand);
+            outline-offset: 2px;
+        }
+
+        .tile i {
+            font-size: 1.15rem;
+            color: var(--brand);
+        }
+
+        .tile strong {
+            display: block;
+            margin-top: .5rem;
+            font-size: .88rem;
+        }
+
+        .tile span {
+            font-size: .75rem;
+            color: var(--muted);
+        }
+
+    .row-list {
+        list-style: none;
+        margin: 1rem 0 0;
+        padding: 0;
+    }
+
+        .row-list li {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .7rem 0;
+            border-top: 1px solid var(--line);
+        }
+
+            .row-list li:first-child {
+                border-top: 0;
+                padding-top: 0;
+            }
+
+    .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: .75rem;
+        font-weight: 600;
+        flex-shrink: 0;
+        background: var(--brand-soft);
+        color: var(--brand);
+    }
+
+        .avatar.av-1 {
+            background: var(--warn-soft);
+            color: var(--warn);
+        }
+
+        .avatar.av-2 {
+            background: rgba(91, 127, 166, .14);
+            color: #44668A;
+        }
+
+        .avatar.av-3 {
+            background: rgba(192, 88, 63, .13);
+            color: #A5472F;
+        }
+
+    .row-body {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .row-title {
+        font-size: .9rem;
+    }
+
+    .row-sub {
+        font-size: .8rem;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .row-meta {
+        font-size: .76rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+    }
+
+    .is-unread .row-title {
+        font-weight: 600;
+    }
+
+    .unread-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--warn);
+        flex-shrink: 0;
+    }
+
+        .unread-dot.is-read {
+            background: transparent;
+        }
+
+    .bar {
+        height: 5px;
+        border-radius: 3px;
+        background: var(--brand-soft);
+        overflow: hidden;
+        margin-top: .35rem;
+    }
+
+        .bar > span {
+            display: block;
+            height: 100%;
+            background: var(--brand);
+        }
+
+    .facts {
+        margin: 1rem 0 0;
+    }
+
+        .facts div {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: .55rem 0;
+            border-top: 1px solid var(--line);
+            font-size: .85rem;
+        }
+
+            .facts div:first-child {
+                border-top: 0;
+                padding-top: 0;
+            }
+
+        .facts dt {
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .facts dd {
+            margin: 0;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+    @@media (max-width: 767.98px) {
+        .welcome {
+            padding: 1.1rem;
+        }
+
+        .welcome-art {
+            display: none;
+        }
+    }
+</style>
+
+<main class="inbox-container">
+
+    <section class="welcome mb-3" aria-labelledby="welcomeTitle">
+        <div>
+            <div class="welcome-date"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>@todayText</div>
+            <h1 id="welcomeTitle">@greetingTitle</h1>
+            <p>E-posta hesabınızda bugün olanlar burada.</p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-controller="Message" asp-action="CreateMessage" class="btn btn-sm btn-primary">
+                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Yeni Mesaj Oluştur
+                </a>
+                <span class="chip"><i class="bi bi-envelope" aria-hidden="true"></i>Bugün @todayIncoming yeni mesaj</span>
+                @if (unread > 0)
+                {
+                    <a asp-controller="Message" asp-action="InBox" class="chip is-attention">
+                        <i class="bi bi-envelope-exclamation" aria-hidden="true"></i>@unread okunmamış mesaj bekliyor
+                    </a>
+                }
+            </div>
+        </div>
+
+        <svg class="welcome-art" viewBox="0 0 160 120" aria-hidden="true" focusable="false">
+            <rect x="14" y="30" width="116" height="78" rx="10" fill="#FFFFFF" stroke="#4D7A5B" stroke-width="3" />
+            <path d="M18 38 L72 78 L126 38" fill="none" stroke="#4D7A5B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="132" cy="30" r="14" fill="#F0C9AE" stroke="#4D7A5B" stroke-width="3" />
+            <rect x="34" y="92" width="38" height="5" rx="2.5" fill="#4D7A5B" opacity=".25" />
+        </svg>
+    </section>
+
+    <section class="row g-3 mb-3" aria-label="Mesaj sayıları">
+        @foreach (var card in cards)
+        {
+            <div class="col-6 col-md-4 col-xxl-2">
+                <a asp-controller="Message" asp-action="@card.Action"
+                   class="stat-card @(card.Attention ? "is-attention" : "")">
+                    <div>
+                        <div class="stat-label">@card.Label</div>
+                        <div class="stat-value">@card.Value.ToString("N0", tr)</div>
+                        @if (card.Caption != null)
+                        {
+                            <div class="stat-caption">@card.Caption</div>
+                        }
+                    </div>
+                    <div class="stat-icon" aria-hidden="true"><i class="bi @card.Icon"></i></div>
+                </a>
+            </div>
+        }
+    </section>
+
+    <div class="row g-3 mb-3">
+        <div class="@(hasCategories ? "col-12 col-xl-8" : "col-12")">
+            <section class="panel h-100">
+                <div class="d-flex align-items-start justify-content-between">
+                    <div>
+                        <h2 class="panel-title">Son 7 gün</h2>
+                        <p class="panel-sub">Gelen ve gönderilen mesaj sayısı</p>
+                    </div>
+                    <span class="small muted">@chartLabels.First() – @chartLabels.Last()</span>
+                </div>
+
+                <dl class="week-summary">
+                    <div><dt>Gelen (haftalık)</dt><dd>@weekTotal</dd></div>
+                    @if (hasSent)
+                    {
+                        <div><dt>Gönderilen (haftalık)</dt><dd>@sentTotal</dd></div>
+                    }
+                    <div><dt>Günlük ortalama</dt><dd>@dailyAvg.ToString("0.#", tr)</dd></div>
+                    <div><dt>En yoğun gün</dt><dd>@peakLabel</dd></div>
+                    @if (weekDeltaText != null)
+                    {
+                        <div><dt>Geçen haftaya göre</dt><dd>@weekDeltaText</dd></div>
+                    }
+                </dl>
+
+                @if (hasChart)
+                {
+                    <div style="height: 270px;">
+                        <canvas id="weeklyMessagesChart" role="img"
+                                aria-label="Son 7 günde mesaj sayısı. Haftalık gelen toplam @weekTotal, en yoğun gün @peakLabel."></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-empty">
+                        <div>
+                            <i class="bi bi-inbox" aria-hidden="true"></i>
+                            <p class="mb-0 mt-2">Son 7 günde mesaj yok.</p>
+                        </div>
+                    </div>
+                }
+            </section>
+        </div>
+
+        @if (hasCategories)
+        {
+            <div class="col-12 col-xl-4">
+                <section class="panel h-100">
+                    <h2 class="panel-title">Kategori dağılımı</h2>
+                    <p class="panel-sub">Mesajların kategorilere göre dağılımı</p>
+
+                    <div class="donut-wrap">
+                        <div class="donut" style="background: @Html.Raw(donutGradient)" role="img"
+                             aria-label="Toplam @categoryTotal mesajın kategorilere dağılımı">
+                            <div class="donut-center">
+                                <strong>@categoryTotal.ToString("N0", tr)</strong>
+                                <span>Toplam mesaj</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul class="legend">
+                        @for (int i = 0; i < categories.Count; i++)
+                        {
+                            var cat = categories[i];
+                            <li>
+                                <a asp-controller="Message" asp-action="InBox" asp-route-category="@cat.Name">
+                                    <span class="legend-dot" style="background: @palette[i % palette.Length]" aria-hidden="true"></span>
+                                    <span class="legend-name">@cat.Name</span>
+                                    <span class="legend-count">@cat.Count</span>
+                                    <span class="legend-pct">%@((int)Math.Round(cat.Count * 100.0 / categoryTotal))</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            </div>
+        }
+    </div>
+
+    <div class="row g-3 mb-3">
+        @if (hasHeatmap)
+        {
+            <div class="col-12 col-xl-8">
+                <section class="panel h-100">
+                    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+                        <div>
+                            <h2 class="panel-title">Mesaj yoğunluğu</h2>
+                            <p class="panel-sub">Son 6 ayda günlük gelen mesaj sayısı</p>
+                        </div>
+                        <div class="heat-legend" aria-hidden="true">
+                            Az
+                            <span class="heat-cell"></span><span class="heat-cell lv1"></span><span class="heat-cell lv2"></span><span class="heat-cell lv3"></span><span class="heat-cell lv4"></span>
+                            Çok
+                        </div>
+                    </div>
+
+                    <div class="heat-scroll mt-3">
+                        <div class="heat-wrap" role="img"
+                             aria-label="@heatAria">
+                            <div class="heat-days" aria-hidden="true">
+                                @foreach (var dn in dayNames)
+                                {
+                                    <span>@dn</span>
+                                }
+                            </div>
+                            <div>
+                                <div class="heat-months" aria-hidden="true">
+                                    @for (int w = 0; w < heatWeeks; w++)
+                                    {
+                                        var monday = heatStart.AddDays(w * 7);
+                                        bool showMonth = w == 0 || monday.Month != heatStart.AddDays((w - 1) * 7).Month;
+                                        <span>@(showMonth ? monday.ToString("MMM", tr) : "")</span>
+                                    }
+                                </div>
+                                <div class="heat-grid">
+                                    @for (int w = 0; w < heatWeeks; w++)
+                                    {
+                                        for (int d = 0; d < 7; d++)
+                                        {
+                                            var day = heatStart.AddDays(w * 7 + d);
+                                            if (day > today)
+                                            {
+                                                <span class="heat-cell heat-empty"></span>
+                                            }
+                                            else
+                                            {
+                                                int n = activityByDate.TryGetValue(day, out var hv) ? hv : 0;
+                                                string tip = day.ToString("d MMMM", tr) + ": " + n + " mesaj";
+                                                <span class="heat-cell lv@(Level(n))" title="@tip"></span>
+                                            }
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <dl class="heat-stats">
+                        <div><dt>Aktif gün</dt><dd>@heatActive</dd></div>
+                        <div><dt>Toplam</dt><dd>@heatTotal.ToString("N0", tr)</dd></div>
+                        <div><dt>Günlük ortalama</dt><dd>@heatAvg.ToString("0.#", tr)</dd></div>
+                        <div><dt>En yoğun gün</dt><dd>@heatPeak.ToString("d MMM", tr)</dd></div>
+                    </dl>
+                </section>
+            </div>
+        }
+
+        <div class="@(hasHeatmap ? "col-12 col-xl-4" : "col-12")">
+            <section class="panel h-100">
+                <h2 class="panel-title">Hızlı işlemler</h2>
+                <div class="tiles">
+                    <a asp-controller="Message" asp-action="CreateMessage" class="tile">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        <strong>Yeni Mesaj</strong><span>Mesaj oluştur</span>
+                    </a>
+                    <a asp-controller="Message" asp-action="InBox" class="tile">
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <strong>Gelen Kutusu</strong><span>@unread okunmamış</span>
+                    </a>
+                    <a asp-controller="Message" asp-action="DraftBox" class="tile">
+                        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                        <strong>Taslaklar</strong><span>@draft taslak</span>
+                    </a>
+                    <a asp-controller="Profile" asp-action="Index" class="tile">
+                        <i class="bi bi-person" aria-hidden="true"></i>
+                        <strong>Profilim</strong><span>Bilgilerini düzenle</span>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="@recentCol">
+            <section class="panel h-100">
+                <div class="d-flex align-items-start justify-content-between">
+                    <div>
+                        <h2 class="panel-title">Son gelen mesajlar</h2>
+                        <p class="panel-sub">Gelen kutusuna düşen son mesajlar</p>
+                    </div>
+                    <a asp-controller="Message" asp-action="InBox" class="small">Tümünü gör</a>
+                </div>
+
+                @if (hasRecent)
+                {
+                    <ul class="row-list">
+                        @foreach (var msg in recent)
+                        {
+                            <li class="@(msg.IsRead ? "" : "is-unread")">
+                                <span class="avatar av-@(Tone(msg.Sender))" aria-hidden="true">@Initials(msg.Sender)</span>
+                                <div class="row-body">
+                                    <div class="row-title text-truncate">
+                                        @msg.Sender
+                                        @if (!msg.IsRead)
+                                        {
+                                            <span class="visually-hidden">(okunmadı)</span>
+                                        }
+                                    </div>
+                                    <div class="row-sub">@msg.Subject</div>
+                                </div>
+                                <span class="unread-dot @(msg.IsRead ? "is-read" : "")" aria-hidden="true"></span>
+                                <time class="row-meta" datetime="@msg.Date.ToString("s")">
+                                    @(msg.Date.Date == today ? msg.Date.ToString("HH:mm", tr) : msg.Date.ToString("dd MMM", tr))
+                                </time>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="muted small mt-3 mb-0">Gösterilecek mesaj yok.</p>
+                }
+            </section>
+        </div>
+
+        @if (hasContacts)
+        {
+            <div class="col-12 col-md-6 col-xl-4">
+                <section class="panel h-100">
+                    <h2 class="panel-title">En sık iletişim kurulanlar</h2>
+                    <p class="panel-sub">Son 90 günde mesajlaştığınız kişiler</p>
+                    <ul class="row-list">
+                        @foreach (var person in contacts)
+                        {
+                            <li>
+                                <span class="avatar av-@(Tone(person.Name))" aria-hidden="true">@Initials(person.Name)</span>
+                                <div class="row-body">
+                                    <div class="row-title text-truncate">@person.Name</div>
+                                    <div class="row-sub">@person.Email</div>
+                                    <div class="bar" aria-hidden="true"><span style="width: @((int)Math.Round(person.Count * 100.0 / contactMax))%"></span></div>
+                                </div>
+                                <span class="row-meta">@person.Count mesaj</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            </div>
+        }
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <section class="panel h-100">
+                <h2 class="panel-title">Hesap aktivitesi</h2>
+                <dl class="facts">
+                    @if (!string.IsNullOrWhiteSpace(userName))
+                    {
+                        <div><dt>Kullanıcı</dt><dd>@userName</dd></div>
+                    }
+                    <div><dt>Son 7 günde gelen</dt><dd>@weekTotal mesaj</dd></div>
+                    @if (hasSent)
+                    {
+                        <div><dt>Son 7 günde gönderilen</dt><dd>@sentTotal mesaj</dd></div>
+                    }
+                    @if (inbox > 0)
+                    {
+                        <div><dt>Okunma oranı</dt><dd>%@readRate</dd></div>
+                    }
+                    @if (hasHeatmap)
+                    {
+                        <div><dt>Aktif gün (6 ay)</dt><dd>@heatActive gün</dd></div>
+                    }
+                </dl>
+            </section>
+        </div>
+    </div>
+</main>
+
+@if (hasChart)
+{
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const ctx = document.getElementById('weeklyMessagesChart');
+            if (!ctx || !window.Chart) return;
+
+            const labels = @Html.Raw(JsonSerializer.Serialize(chartLabels));
+            const incoming = @Html.Raw(JsonSerializer.Serialize(chartValues));
+            const sent = @Html.Raw(JsonSerializer.Serialize(sentValues));
+            const hasSent = @(hasSent ? "true" : "false");
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const lastIndex = incoming.length - 1;
+
+            const incomingFills = incoming.map((_, i) =>
+                i === lastIndex ? 'rgba(77, 122, 91, 0.95)' : 'rgba(77, 122, 91, 0.5)');
+
+            const datasets = [{
+                label: 'Gelen',
+                data: incoming,
+                backgroundColor: incomingFills,
+                borderColor: '#4D7A5B',
+                borderWidth: 1,
+                borderRadius: 6,
+                maxBarThickness: 40
+            }];
+
+            if (hasSent) {
+                datasets.push({
+                    label: 'Gönderilen',
+                    data: sent,
+                    backgroundColor: 'rgba(120, 134, 153, 0.55)',
+                    borderColor: '#788699',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    maxBarThickness: 40
+                });
+            }
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: { labels: labels, datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: reduceMotion ? false : { duration: 500 },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 },
+                            grid: { color: 'rgba(128, 128, 128, 0.15)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: hasSent, position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                title: items => items[0].label + (items[0].dataIndex === lastIndex ? ' (bugün)' : ''),
+                                label: item => item.dataset.label + ': ' + item.parsed.y + ' mesaj'
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}
